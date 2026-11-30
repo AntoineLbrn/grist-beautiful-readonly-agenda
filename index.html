@@ -104,6 +104,11 @@
       margin-bottom: 22px;
     }
 
+    #event-description {
+      margin: 0 0 4px;
+      white-space: pre-wrap;
+    }
+
     .event-info {
       padding: 12px 0;
       border-top: 1px solid #e8edf2;
@@ -155,6 +160,16 @@
         <div class="event-label">Fin</div>
         <div id="event-end"></div>
       </div>
+
+      <div class="event-info" id="description-info">
+        <div class="event-label">Description</div>
+        <div id="event-description"></div>
+      </div>
+
+      <div class="event-info" id="contact-info">
+        <div class="event-label">Contact</div>
+        <div id="event-contact"></div>
+      </div>
     </div>
   </div>
 
@@ -166,11 +181,27 @@
         return null;
       }
 
+      if (Array.isArray(value) && value[0] === "d") {
+        value = value[1];
+      }
+
+      if (value instanceof Date) {
+        return value.toISOString();
+      }
+
       if (typeof value === "number") {
         return new Date(value * 1000).toISOString();
       }
 
-      return String(value);
+      const text = String(value);
+      if (/^-?\d+(?:\.\d+)?$/.test(text)) {
+        const seconds = Number(text);
+        const millis = Math.abs(seconds) > 100000000000 ? seconds : seconds * 1000;
+        const date = new Date(millis);
+        if (!isNaN(date.getTime())) return date.toISOString();
+      }
+
+      return text;
     }
 
     function formatDate(value) {
@@ -180,6 +211,10 @@
 
       if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
         date = new Date(value + "T12:00:00");
+        if (isNaN(date.getTime())) return String(value);
+        return new Intl.DateTimeFormat("fr-FR", {
+          dateStyle: "long"
+        }).format(date);
       } else {
         date = new Date(value);
       }
@@ -190,6 +225,19 @@
         dateStyle: "long",
         timeStyle: "short"
       }).format(date);
+    }
+
+    function isDateOnly(value) {
+      return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    }
+
+    function isVisible(value) {
+      if (value === null || value === undefined || value === "") return true;
+      if (typeof value === "string") {
+        const normalized = value.trim().toLowerCase();
+        return !["false", "0", "non", "no", "off", "hide", "hidden"].includes(normalized);
+      }
+      return value !== false;
     }
 
     function projectColor(project) {
@@ -214,13 +262,25 @@
         event.title || "Événement sans titre";
 
       document.getElementById("event-project").textContent =
-        event.extendedProps.projet || "Projet non renseigné";
+        event.extendedProps.type || "Type non renseigné";
 
       document.getElementById("event-start").textContent =
         formatDate(event.startStr);
 
       document.getElementById("event-end").textContent =
         formatDate(event.endStr);
+
+      const descriptionInfo = document.getElementById("description-info");
+      document.getElementById("event-description").textContent =
+        event.extendedProps.description || "";
+      descriptionInfo.style.display =
+        event.extendedProps.description ? "block" : "none";
+
+      const contactInfo = document.getElementById("contact-info");
+      document.getElementById("event-contact").textContent =
+        event.extendedProps.contact || "";
+      contactInfo.style.display =
+        event.extendedProps.contact ? "block" : "none";
 
       modal.classList.add("open");
     }
@@ -273,25 +333,83 @@
 
     // Connexion à Grist : lecture seule
     grist.ready({
-      requiredAccess: "read table"
+      requiredAccess: "read table",
+      columns: [
+        {
+          name: "start",
+          title: "Début",
+          description: "Date ou date/heure de début de l'événement.",
+          type: "Date,DateTime",
+          optional: false
+        },
+        {
+          name: "end",
+          title: "Fin",
+          description: "Date ou date/heure de fin de l'événement.",
+          type: "Date,DateTime",
+          optional: true
+        },
+        {
+          name: "title",
+          title: "Titre",
+          description: "Titre affiché dans le calendrier.",
+          type: "Text",
+          optional: false
+        },
+        {
+          name: "description",
+          title: "Description",
+          description: "Description détaillée affichée dans la fenêtre de l'événement.",
+          type: "Text",
+          optional: true
+        },
+        {
+          name: "visibility",
+          title: "Visibilité",
+          description: "Les lignes avec une valeur fausse sont masquées.",
+          type: "Bool",
+          optional: true
+        },
+        {
+          name: "type",
+          title: "Type",
+          description: "Type ou catégorie utilisée pour la couleur de l'événement.",
+          type: "Text,Choice",
+          optional: true
+        },
+        {
+          name: "contact",
+          title: "Contact",
+          description: "Coordonnées ou personne à contacter.",
+          type: "Text",
+          optional: true
+        }
+      ]
     });
 
     grist.onRecords(function(records) {
       const events = records
-        .filter(record => record.start)
+        .filter(record => record.start && isVisible(record.visibility))
         .map(record => {
           const title = record.title || "Sans titre";
-          const project = record.projet || "";
+          const type = record.type || record.projet || "";
+          const description = record.description || "";
+          const contact = record.contact || "";
+          const start = dateValue(record.start);
+          const end = dateValue(record.end);
 
           return {
             id: String(record.id),
             title: title,
-            start: dateValue(record.start),
-            end: dateValue(record.end),
-            backgroundColor: projectColor(project),
-            borderColor: projectColor(project),
+            start: start,
+            end: end,
+            allDay: isDateOnly(record.start),
+            backgroundColor: projectColor(type),
+            borderColor: projectColor(type),
             extendedProps: {
-              projet: project
+              type: type,
+              description: description,
+              contact: contact
             }
           };
         });

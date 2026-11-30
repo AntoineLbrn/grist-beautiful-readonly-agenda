@@ -10,21 +10,30 @@ features :
 
 ## Setup
 
+### New Page
+
 Add new page -> custom widget -> copy that URL :
 https://antoinelbrn.github.io/grist-beautiful-readonly-agenda/
 
-On right side configuraiton panel, chose columns for :
+### Plugin integration
 
-- start
-- end
-- title
-- description
-- visibility
-- type (for example if you want to split events by topics, fields or group. can
-  be string or single-choice column type)
-- contact
+On the right side configuration panel, choose and map these columns:
+
+- `start`: required Date or DateTime
+- `end`: optional Date or DateTime
+- `title`: required Text
+- `description`: optional Text
+- `visibility`: optional Bool (`false` hides a row)
+- `type`: optional Text or Choice
+- `contact`: optional Text
 
 ## External integration
+
+### Access rules
+
+Please make sure that access rules are opened in viewer access for your event table.
+
+### Iframe
 
 For an iframe integration, i recommand to crop a portion on the top of the page
 :
@@ -32,7 +41,10 @@ For an iframe integration, i recommand to crop a portion on the top of the page
 ```
 <div style="position: relative; width: 100%; height: 600px; overflow: hidden; border-radius: 8px; border: 1px solid #e5e7eb;">
 
-    <iframe style="position: absolute; top: -95px; left: 0; width: 100%; height: calc(100% + 95px); border: none;" src="[YOUR_GRIST_URL]/o/docs/[YOUR_GRIST_WORKSPACE]/[YOUR_GRIST_DOCUMENT]/p/[PAGE_NUMBER_OF_AGENDA]?embed=true&amp;themeAppearance=light&amp;themeSyncWithOs=false&amp;style=singlePage"></iframe>
+    <iframe
+    style="position: absolute; top: -95px; left: 0; width: 100%; height: calc(100% + 95px); border: none;"
+    src="[YOUR_GRIST_URL]/o/docs/[YOUR_GRIST_WORKSPACE]/[YOUR_GRIST_DOCUMENT]/p/[PAGE_NUMBER_OF_AGENDA]?embed=true&amp;themeAppearance=light&amp;themeSyncWithOs=false&amp;style=singlePage">
+    </iframe>
 
 </div>
 ```
