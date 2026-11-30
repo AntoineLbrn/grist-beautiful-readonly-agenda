@@ -898,8 +898,12 @@
       const titleCell = info.el.querySelector(".fc-list-event-title");
       if (!titleCell) return;
 
+      const titleLink = titleCell.querySelector("a");
+      if (!titleLink) return;
+
       titleCell.classList.add("agenda-list-card-cell");
       if (titleCell.querySelector(".agenda-list-add-button")) return;
+      titleLink.replaceChildren(createListCardMain(event));
 
       const action = document.createElement("button");
       action.type = "button";
@@ -1101,12 +1105,6 @@
         eventDidMount: function(info) {
           if (info.view.type.startsWith("list")) mountListEvent(info);
         },
-        eventContent: function(info) {
-          if (!info.view.type.startsWith("list")) return;
-          return {
-            domNodes: [createListCardMain(info.event)]
-          };
-        }
       }
     );
 
