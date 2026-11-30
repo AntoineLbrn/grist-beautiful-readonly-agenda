@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.19/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.19/locales-all.global.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: Arial, sans-serif;
+      color: #253047;
+      background: #fff;
+    }
+
+    #calendar {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .fc {
+      font-size: 14px;
+    }
+
+    .fc .fc-toolbar-title {
+      font-size: 21px;
+      font-weight: 600;
+    }
+
+    .fc .fc-button {
+      background: #334e68;
+      border-color: #334e68;
+      text-transform: capitalize;
+    }
+
+    .fc .fc-button:hover,
+    .fc .fc-button-active {
+      background: #243b53;
+      border-color: #243b53;
+    }
+
+    .fc-event {
+      cursor: pointer;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+
+    /* Popup */
+    #modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .45);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #modal.open { display: flex; }
+
+    .modal-card {
+      background: white;
+      border-radius: 14px;
+      padding: 28px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 15px 50px rgba(0,0,0,.18);
+      position: relative;
+    }
+
+    #close {
+      position: absolute;
+      top: 15px;
+      right: 18px;
+      border: none;
+      background: none;
+      font-size: 25px;
+      cursor: pointer;
+      color: #64748b;
+    }
+
+    #event-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 35px 10px 0;
+    }
+
+    #event-project {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: #edf2f7;
+      color: #334e68;
+      font-size: 12px;
+      margin-bottom: 22px;
+    }
+
+    .event-info {
+      padding: 12px 0;
+      border-top: 1px solid #e8edf2;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .event-label {
+      color: #718096;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    #empty {
+      display: none;
+      text-align: center;
+      color: #718096;
+      padding: 45px 10px;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      .fc .fc-toolbar { flex-wrap: wrap; gap: 8px; }
+      .fc .fc-toolbar-title { font-size: 18px; }
+      .modal-card { padding: 22px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="calendar"></div>
+  <div id="empty">Aucun événement à afficher.</div>
+
+  <div id="modal" role="dialog" aria-modal="true"
+       aria-labelledby="event-title">
+    <div class="modal-card">
+      <button id="close" aria-label="Fermer">&times;</button>
+
+      <h2 id="event-title"></h2>
+      <div id="event-project"></div>
+
+      <div class="event-info">
+        <div class="event-label">Début</div>
+        <div id="event-start"></div>
+      </div>
+
+      <div class="event-info">
+        <div class="event-label">Fin</div>
+        <div id="event-end"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById("modal");
+
+    function dateValue(value) {
+      if (value === null || value === undefined || value === "") {
+        return null;
+      }
+
+      if (typeof value === "number") {
+        return new Date(value * 1000).toISOString();
+      }
+
+      return String(value);
+    }
+
+    function formatDate(value) {
+      if (!value) return "Non renseigné";
+
+      let date;
+
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        date = new Date(value + "T12:00:00");
+      } else {
+        date = new Date(value);
+      }
+
+      if (isNaN(date.getTime())) return String(value);
+
+      return new Intl.DateTimeFormat("fr-FR", {
+        dateStyle: "long",
+        timeStyle: "short"
+      }).format(date);
+    }
+
+    function projectColor(project) {
+      if (!project) return "#64748b";
+
+      let hash = 0;
+      for (const char of String(project)) {
+        hash = char.charCodeAt(0) + ((hash << 5) - hash);
+      }
+
+      const palette = [
+        "#3977a8", "#54866b", "#a16b9a",
+        "#c08048", "#5875b5", "#438d8b",
+        "#98754d", "#8b6eb1"
+      ];
+
+      return palette[Math.abs(hash) % palette.length];
+    }
+
+    function openModal(event) {
+      document.getElementById("event-title").textContent =
+        event.title || "Événement sans titre";
+
+      document.getElementById("event-project").textContent =
+        event.extendedProps.projet || "Projet non renseigné";
+
+      document.getElementById("event-start").textContent =
+        formatDate(event.startStr);
+
+      document.getElementById("event-end").textContent =
+        formatDate(event.endStr);
+
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+    }
+
+    document.getElementById("close").addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    const calendar = new FullCalendar.Calendar(
+      document.getElementById("calendar"), {
+        locale: "fr",
+        initialView: "dayGridMonth",
+        height: "auto",
+        firstDay: 1,
+        headerToolbar: {
+          left: "prev,next today",
+          center: "title",
+          right: "dayGridMonth,listMonth"
+        },
+        buttonText: {
+          today: "Aujourd'hui",
+          month: "Mois",
+          list: "Liste"
+        },
+        noEventsContent: "Aucun événement",
+        eventTimeFormat: {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        },
+        events: [],
+        eventClick: function(info) {
+          info.jsEvent.preventDefault();
+          openModal(info.event);
+        }
+      }
+    );
+
+    calendar.render();
+
+    // Connexion à Grist : lecture seule
+    grist.ready({
+      requiredAccess: "read table"
+    });
+
+    grist.onRecords(function(records) {
+      const events = records
+        .filter(record => record.start)
+        .map(record => {
+          const title = record.title || "Sans titre";
+          const project = record.projet || "";
+
+          return {
+            id: String(record.id),
+            title: title,
+            start: dateValue(record.start),
+            end: dateValue(record.end),
+            backgroundColor: projectColor(project),
+            borderColor: projectColor(project),
+            extendedProps: {
+              projet: project
+            }
+          };
+        });
+
+      calendar.removeAllEvents();
+      calendar.addEventSource(events);
+
+      document.getElementById("empty").style.display =
+        events.length ? "none" : "block";
+    });
+  </script>
+
+</body>
+</html>
