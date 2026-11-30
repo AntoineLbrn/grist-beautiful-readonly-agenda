@@ -31,7 +31,7 @@ On the right side configuration panel, choose and map these columns:
 - `contact`: optional Text
 - `location`: optional Text; shown in event details and list cards
 - `link`: optional Text containing an `http://` or `https://` URL, shown in event details
-- `image`: optional Attachments column; the first attached image is shown in event details
+- `image`: optional Attachments column; the first attached image is shown in event details and as a filtered date-tile thumbnail in list view
 
 In the list view, use **Ajouter au calendrier** on an event card, or **Exporter cet événement (.ics)** in its details, to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 

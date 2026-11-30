@@ -31,12 +31,10 @@
 
     body.agenda-list-mode {
       padding: 42px 18px;
-      background: #edf0f8;
     }
 
-    body.agenda-list-mode #calendar,
     body.agenda-list-mode #list-heading {
-      max-width: 720px;
+      max-width: 1200px;
       margin-left: auto;
       margin-right: auto;
     }
@@ -111,6 +109,9 @@
     }
 
     .agenda-list-date {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
       display: flex;
       min-height: 86px;
       flex-direction: column;
@@ -123,7 +124,28 @@
       text-align: center;
     }
 
+    .agenda-list-date-image {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(.58) saturate(.8);
+    }
+
+    .agenda-list-date.has-image::after {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: rgba(15, 23, 42, .16);
+      content: "";
+      pointer-events: none;
+    }
+
     .agenda-list-date-label {
+      position: relative;
+      z-index: 2;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: .03em;
@@ -131,10 +153,17 @@
     }
 
     .agenda-list-date-time {
+      position: relative;
+      z-index: 2;
       font-family: Georgia, "Times New Roman", serif;
       font-size: 23px;
       font-weight: 700;
       line-height: 1;
+    }
+
+    .agenda-list-date.has-image {
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
     }
 
     .agenda-list-content {
@@ -619,6 +648,44 @@
       return typeof value === "number" && value > 0 ? value : null;
     }
 
+    let attachmentTokenPromise = null;
+
+    function getAttachmentUrl(attachmentId) {
+      if (!attachmentTokenPromise) {
+        attachmentTokenPromise = grist.docApi.getAccessToken({readOnly: true}).catch(error => {
+          attachmentTokenPromise = null;
+          throw error;
+        });
+      }
+
+      return attachmentTokenPromise.then(tokenInfo =>
+        `${tokenInfo.baseUrl}/attachments/${encodeURIComponent(attachmentId)}/download?auth=${encodeURIComponent(tokenInfo.token)}`
+      );
+    }
+
+    function loadListDateImage(dateTile, value, title) {
+      const attachmentId = firstAttachmentId(value);
+      if (!attachmentId) return;
+
+      const image = document.createElement("img");
+      image.className = "agenda-list-date-image";
+      image.alt = "";
+      image.setAttribute("aria-hidden", "true");
+      image.onload = () => dateTile.classList.add("has-image");
+      image.onerror = () => {
+        image.remove();
+        console.error(`Impossible de charger l'image de l'événement "${title}".`);
+      };
+      dateTile.prepend(image);
+
+      getAttachmentUrl(attachmentId).then(url => {
+        image.src = url;
+      }).catch(error => {
+        image.remove();
+        console.error(`Impossible d'obtenir l'accès à l'image de l'événement "${title}".`, error);
+      });
+    }
+
     let imageLoadId = 0;
 
     function loadEventImage(value, title) {
@@ -638,7 +705,7 @@
       image.alt = title || "Image de l'événement";
       status.textContent = "Chargement de l'image…";
 
-      grist.docApi.getAccessToken({readOnly: true}).then(tokenInfo => {
+      getAttachmentUrl(attachmentId).then(url => {
         if (currentLoadId !== imageLoadId) return;
 
         image.onload = () => {
@@ -651,7 +718,7 @@
           status.textContent = "Image indisponible.";
           console.error("Impossible de charger l'image de l'événement.");
         };
-        image.src = `${tokenInfo.baseUrl}/attachments/${encodeURIComponent(attachmentId)}/download?auth=${encodeURIComponent(tokenInfo.token)}`;
+        image.src = url;
       }).catch(error => {
         if (currentLoadId !== imageLoadId) return;
         status.textContent = "Impossible de charger l'image.";
@@ -762,6 +829,7 @@
 
       const dateTile = document.createElement("div");
       dateTile.className = "agenda-list-date";
+      loadListDateImage(dateTile, event.extendedProps.image, event.title);
       const dateLabel = document.createElement("span");
       dateLabel.className = "agenda-list-date-label";
       dateLabel.textContent = listDateLabel(event);
