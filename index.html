@@ -149,6 +149,14 @@
       color: #3977a8;
     }
 
+    #event-image {
+      display: none;
+      width: 100%;
+      max-height: 260px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+
     .event-info {
       padding: 12px 0;
       border-top: 1px solid #e8edf2;
@@ -197,6 +205,21 @@
           <circle cx="7.5" cy="7.5" r="1"></circle>
         </svg>
         <span id="event-type"></span>
+      </div>
+
+      <div class="event-info" id="event-image-info" style="display: none;">
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <path d="m21 15-5-5L5 21"></path>
+          </svg>
+          Image
+        </div>
+        <img id="event-image" alt="">
+        <div id="event-image-status" role="status"></div>
       </div>
 
       <div class="event-info">
@@ -286,7 +309,7 @@
         return null;
       }
 
-      if (Array.isArray(value) && value[0] === "d") {
+      if (Array.isArray(value) && (value[0] === "d" || value[0] === "D")) {
         value = value[1];
       }
 
@@ -333,7 +356,8 @@
     }
 
     function isDateOnly(value) {
-      return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+      return (Array.isArray(value) && value[0] === "d") ||
+        (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
     }
 
     function isVisible(value) {
@@ -358,6 +382,152 @@
       }
     }
 
+    function firstAttachmentId(value) {
+      if (Array.isArray(value)) {
+        if (value[0] === "L") return value[1] || null;
+        if (value[0] === "r" && Array.isArray(value[2])) return value[2][0] || null;
+      }
+
+      return typeof value === "number" && value > 0 ? value : null;
+    }
+
+    let imageLoadId = 0;
+
+    function loadEventImage(value, title) {
+      const currentLoadId = ++imageLoadId;
+      const imageInfo = document.getElementById("event-image-info");
+      const image = document.getElementById("event-image");
+      const status = document.getElementById("event-image-status");
+      const attachmentId = firstAttachmentId(value);
+
+      imageInfo.style.display = attachmentId ? "block" : "none";
+      image.style.display = "none";
+      image.removeAttribute("src");
+      status.textContent = "";
+
+      if (!attachmentId) return;
+
+      image.alt = title || "Image de l'événement";
+      status.textContent = "Chargement de l'image…";
+
+      grist.docApi.getAccessToken({readOnly: true}).then(tokenInfo => {
+        if (currentLoadId !== imageLoadId) return;
+
+        image.onload = () => {
+          if (currentLoadId !== imageLoadId) return;
+          image.style.display = "block";
+          status.textContent = "";
+        };
+        image.onerror = () => {
+          if (currentLoadId !== imageLoadId) return;
+          status.textContent = "Image indisponible.";
+          console.error("Impossible de charger l'image de l'événement.");
+        };
+        image.src = `${tokenInfo.baseUrl}/attachments/${encodeURIComponent(attachmentId)}/download?auth=${encodeURIComponent(tokenInfo.token)}`;
+      }).catch(error => {
+        if (currentLoadId !== imageLoadId) return;
+        status.textContent = "Impossible de charger l'image.";
+        console.error("Impossible d'obtenir l'accès à l'image de l'événement.", error);
+      });
+    }
+
+    function escapeIcsText(value) {
+      return String(value || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/\r\n|\r|\n/g, "\\n")
+        .replace(/,/g, "\\,")
+        .replace(/;/g, "\\;");
+    }
+
+    function foldIcsLine(line) {
+      const encoder = new TextEncoder();
+      const folded = [];
+      let segment = "";
+      let byteLength = 0;
+      let limit = 75;
+
+      for (const character of line) {
+        const characterLength = encoder.encode(character).length;
+        if (byteLength + characterLength > limit) {
+          folded.push(segment);
+          segment = " " + character;
+          byteLength = 1 + characterLength;
+          limit = 75;
+        } else {
+          segment += character;
+          byteLength += characterLength;
+        }
+      }
+
+      folded.push(segment);
+      return folded.join("\r\n");
+    }
+
+    function formatIcsDateTime(date) {
+      return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+    }
+
+    function exportIcs() {
+      const events = calendar.getEvents();
+      if (!events.length) {
+        window.alert("Aucun événement à exporter.");
+        return;
+      }
+
+      const timestamp = formatIcsDateTime(new Date());
+      const lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Grist Beautiful Readonly Agenda//FR",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH"
+      ];
+
+      events.forEach(event => {
+        const uid = String(event.id).replace(/[^A-Za-z0-9._-]/g, "-");
+        lines.push(
+          "BEGIN:VEVENT",
+          `UID:${uid}@grist-beautiful-readonly-agenda`,
+          `DTSTAMP:${timestamp}`
+        );
+
+        if (event.allDay) {
+          lines.push(`DTSTART;VALUE=DATE:${event.startStr.replace(/-/g, "")}`);
+          if (event.endStr) {
+            lines.push(`DTEND;VALUE=DATE:${event.endStr.replace(/-/g, "")}`);
+          }
+        } else {
+          lines.push(`DTSTART:${formatIcsDateTime(event.start)}`);
+          if (event.end) lines.push(`DTEND:${formatIcsDateTime(event.end)}`);
+        }
+
+        lines.push(`SUMMARY:${escapeIcsText(event.title)}`);
+
+        if (event.extendedProps.description) {
+          lines.push(`DESCRIPTION:${escapeIcsText(event.extendedProps.description)}`);
+        }
+        if (event.extendedProps.location) {
+          lines.push(`LOCATION:${escapeIcsText(event.extendedProps.location)}`);
+        }
+
+        const url = safeHttpUrl(event.extendedProps.link);
+        if (url) lines.push(`URL:${url}`);
+        lines.push("END:VEVENT");
+      });
+
+      lines.push("END:VCALENDAR");
+      const content = lines.map(foldIcsLine).join("\r\n") + "\r\n";
+      const blob = new Blob([content], {type: "text/calendar;charset=utf-8"});
+      const downloadUrl = URL.createObjectURL(blob);
+      const downloadLink = document.createElement("a");
+      downloadLink.href = downloadUrl;
+      downloadLink.download = "agenda.ics";
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    }
+
     function projectColor(project) {
       if (!project) return "#64748b";
 
@@ -378,6 +548,8 @@
     function openModal(event) {
       document.getElementById("event-title").textContent =
         event.title || "Événement sans titre";
+
+      loadEventImage(event.extendedProps.image, event.title);
 
       document.getElementById("event-type").textContent =
         event.extendedProps.type || "Type non renseigné";
@@ -438,7 +610,13 @@
         headerToolbar: {
           left: "prev,next today",
           center: "title",
-          right: "dayGridMonth,listMonth"
+          right: "dayGridMonth,listMonth,exportIcs"
+        },
+        customButtons: {
+          exportIcs: {
+            text: "Exporter ICS",
+            click: exportIcs
+          }
         },
         buttonText: {
           today: "Aujourd'hui",
@@ -553,6 +731,13 @@
           description: "Lien externe affiché dans les détails de l'événement.",
           type: "Text",
           optional: true
+        },
+        {
+          name: "image",
+          title: "Image",
+          description: "Image jointe affichée dans les détails de l'événement.",
+          type: "Attachments",
+          optional: true
         }
       ]
     });
@@ -568,6 +753,7 @@
           const contact = record.contact || "";
           const location = record.location || "";
           const link = record.link || "";
+          const image = record.image || null;
           const start = dateValue(record.start);
           const end = dateValue(record.end);
 
@@ -584,7 +770,8 @@
               description: description,
               contact: contact,
               location: location,
-              link: link
+              link: link,
+              image: image
             }
           };
         });
@@ -594,7 +781,7 @@
 
       document.getElementById("empty").style.display =
         events.length ? "none" : "block";
-    });
+    }, {keepEncoded: true});
   </script>
 
 </body>

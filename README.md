@@ -8,6 +8,8 @@ features :
 - list view of future events
 - optional configuration column to enable or disable event visibility
 - optional event location and link
+- ICS export for importing events into Outlook or Google Calendar
+- optional event image from an Attachments column
 
 ## Setup
 
@@ -29,6 +31,9 @@ On the right side configuration panel, choose and map these columns:
 - `contact`: optional Text
 - `location`: optional Text; shown in event details and at the right of list entries
 - `link`: optional Text containing an `http://` or `https://` URL, shown in event details
+- `image`: optional Attachments column; the first attached image is shown in event details
+
+Use **Exporter ICS** to download an `.ics` file containing the events currently loaded by the widget. Import this file into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 
 ## External integration
 
