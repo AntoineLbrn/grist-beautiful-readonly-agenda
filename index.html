@@ -150,6 +150,7 @@
 
     #event-link {
       color: #3977a8;
+      overflow-wrap: anywhere;
     }
 
     #export-event {
@@ -329,7 +330,7 @@
           </svg>
           Lien
         </div>
-        <a id="event-link" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
+        <a id="event-link" target="_blank" rel="noopener noreferrer"></a>
       </div>
 
       <button id="export-event" type="button">
@@ -626,6 +627,7 @@
       const eventLink = document.getElementById("event-link");
       const safeLink = safeHttpUrl(event.extendedProps.link);
       eventLink.href = safeLink || "#";
+      eventLink.textContent = safeLink ? String(event.extendedProps.link).trim() : "";
       linkInfo.style.display = safeLink ? "block" : "none";
 
       modal.classList.add("open");

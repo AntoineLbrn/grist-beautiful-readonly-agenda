@@ -48,9 +48,15 @@ For an iframe integration, i recommand to crop a portion on the top of the page
 
 ```
 <div style="position: relative; width: 100%; height: 600px; overflow: hidden; border-radius: 8px; border: 1px solid #e5e7eb;">
-
     <iframe
-    style="position: absolute; top: -95px; left: 0; width: 100%; height: calc(100% + 95px); border: none;"
+    style="
+      position: absolute;
+      top: -55px;
+      left: -80px;
+      width: calc(100% + 120px);
+      height: calc(100% + 95px);
+      border: none;
+    "
     src="[YOUR_GRIST_URL]/o/docs/[YOUR_GRIST_WORKSPACE]/[YOUR_GRIST_DOCUMENT]/p/[PAGE_NUMBER_OF_AGENDA]?embed=true&amp;themeAppearance=light&amp;themeSyncWithOs=false&amp;style=singlePage">
     </iframe>
 
