@@ -387,8 +387,9 @@
       ]
     });
 
-    grist.onRecords(function(records) {
-      const events = records
+    grist.onRecords(function(records, mappings) {
+      const mappedRecords = grist.mapColumnNames(records, {mappings});
+      const events = mappedRecords
         .filter(record => record.start && isVisible(record.visibility))
         .map(record => {
           const title = record.title || "Sans titre";
