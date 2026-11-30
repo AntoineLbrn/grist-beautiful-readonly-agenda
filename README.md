@@ -33,7 +33,7 @@ On the right side configuration panel, choose and map these columns:
 - `link`: optional Text containing an `http://` or `https://` URL, shown in event details
 - `image`: optional Attachments column; the first attached image is shown in event details
 
-Use **Exporter ICS** to download an `.ics` file containing the events currently loaded by the widget. Import this file into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
+In an event's details, use **Exporter cet événement (.ics)** to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 
 ## External integration
 
