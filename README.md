@@ -7,6 +7,7 @@ features :
 - beautiful layout rather than card view when clicking on events
 - list view of future events
 - optional configuration column to enable or disable event visibility
+- optional event location and link
 
 ## Setup
 
@@ -26,6 +27,8 @@ On the right side configuration panel, choose and map these columns:
 - `visibility`: optional Bool (`false` hides a row)
 - `type`: optional Text or Choice
 - `contact`: optional Text
+- `location`: optional Text; shown in event details and at the right of list entries
+- `link`: optional Text containing an `http://` or `https://` URL, shown in event details
 
 ## External integration
 

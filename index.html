@@ -32,6 +32,23 @@
     .fc .fc-toolbar-title {
       font-size: 21px;
       font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .agenda-list-event-title {
+      display: flex;
+      align-items: center;
+    }
+
+    .agenda-list-event-title > a {
+      flex: 1;
+    }
+
+    .agenda-list-event-location {
+      margin-left: 16px;
+      color: #718096;
+      font-size: 12px;
+      text-align: right;
     }
 
     .fc .fc-button {
@@ -109,6 +126,10 @@
       white-space: pre-wrap;
     }
 
+    #event-link {
+      color: #3977a8;
+    }
+
     .event-info {
       padding: 12px 0;
       border-top: 1px solid #e8edf2;
@@ -169,6 +190,16 @@
       <div class="event-info" id="contact-info">
         <div class="event-label">Contact</div>
         <div id="event-contact"></div>
+      </div>
+
+      <div class="event-info" id="location-info">
+        <div class="event-label">Lieu</div>
+        <div id="event-location"></div>
+      </div>
+
+      <div class="event-info" id="link-info">
+        <div class="event-label">Lien</div>
+        <a id="event-link" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
       </div>
     </div>
   </div>
@@ -240,6 +271,19 @@
       return value !== false;
     }
 
+    function safeHttpUrl(value) {
+      if (!value) return null;
+
+      try {
+        const url = new URL(String(value).trim());
+        return url.protocol === "http:" || url.protocol === "https:"
+          ? url.href
+          : null;
+      } catch {
+        return null;
+      }
+    }
+
     function projectColor(project) {
       if (!project) return "#64748b";
 
@@ -282,6 +326,18 @@
       contactInfo.style.display =
         event.extendedProps.contact ? "block" : "none";
 
+      const locationInfo = document.getElementById("location-info");
+      document.getElementById("event-location").textContent =
+        event.extendedProps.location || "";
+      locationInfo.style.display =
+        event.extendedProps.location ? "block" : "none";
+
+      const linkInfo = document.getElementById("link-info");
+      const eventLink = document.getElementById("event-link");
+      const safeLink = safeHttpUrl(event.extendedProps.link);
+      eventLink.href = safeLink || "#";
+      linkInfo.style.display = safeLink ? "block" : "none";
+
       modal.classList.add("open");
     }
 
@@ -312,7 +368,7 @@
         },
         buttonText: {
           today: "Aujourd'hui",
-          month: "Mois",
+          month: "Calendrier",
           list: "Liste"
         },
         noEventsContent: "Aucun événement",
@@ -325,6 +381,20 @@
         eventClick: function(info) {
           info.jsEvent.preventDefault();
           openModal(info.event);
+        },
+        eventDidMount: function(info) {
+          if (!info.view.type.startsWith("list") || !info.event.extendedProps.location) {
+            return;
+          }
+
+          const titleCell = info.el.querySelector(".fc-list-event-title");
+          if (!titleCell) return;
+
+          titleCell.classList.add("agenda-list-event-title");
+          const location = document.createElement("span");
+          location.className = "agenda-list-event-location";
+          location.textContent = info.event.extendedProps.location;
+          titleCell.appendChild(location);
         }
       }
     );
@@ -383,6 +453,20 @@
           description: "Coordonnées ou personne à contacter.",
           type: "Text",
           optional: true
+        },
+        {
+          name: "location",
+          title: "Lieu",
+          description: "Lieu de l'événement, également affiché dans la vue liste.",
+          type: "Text",
+          optional: true
+        },
+        {
+          name: "link",
+          title: "Lien",
+          description: "Lien externe affiché dans les détails de l'événement.",
+          type: "Text",
+          optional: true
         }
       ]
     });
@@ -396,6 +480,8 @@
           const type = record.type || record.projet || "";
           const description = record.description || "";
           const contact = record.contact || "";
+          const location = record.location || "";
+          const link = record.link || "";
           const start = dateValue(record.start);
           const end = dateValue(record.end);
 
@@ -410,7 +496,9 @@
             extendedProps: {
               type: type,
               description: description,
-              contact: contact
+              contact: contact,
+              location: location,
+              link: link
             }
           };
         });
