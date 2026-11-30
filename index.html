@@ -45,10 +45,27 @@
     }
 
     .agenda-list-event-location {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       margin-left: 16px;
       color: #718096;
       font-size: 12px;
       text-align: right;
+    }
+
+    .event-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .event-label svg,
+    #event-project svg,
+    .agenda-list-event-location svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
     }
 
     .fc .fc-button {
@@ -112,7 +129,9 @@
     }
 
     #event-project {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       padding: 5px 10px;
       border-radius: 20px;
       background: #edf2f7;
@@ -170,35 +189,90 @@
       <button id="close" aria-label="Fermer">&times;</button>
 
       <h2 id="event-title"></h2>
-      <div id="event-project"></div>
+      <div id="event-project">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+             aria-hidden="true">
+          <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"></path>
+          <circle cx="7.5" cy="7.5" r="1"></circle>
+        </svg>
+        <span id="event-type"></span>
+      </div>
 
       <div class="event-info">
-        <div class="event-label">Début</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          Début
+        </div>
         <div id="event-start"></div>
       </div>
 
       <div class="event-info">
-        <div class="event-label">Fin</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          Fin
+        </div>
         <div id="event-end"></div>
       </div>
 
       <div class="event-info" id="description-info">
-        <div class="event-label">Description</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M4 5h16M4 10h16M4 15h10M4 20h10"></path>
+          </svg>
+          Description
+        </div>
         <div id="event-description"></div>
       </div>
 
       <div class="event-info" id="contact-info">
-        <div class="event-label">Contact</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21a8 8 0 0 1 16 0"></path>
+          </svg>
+          Contact
+        </div>
         <div id="event-contact"></div>
       </div>
 
       <div class="event-info" id="location-info">
-        <div class="event-label">Lieu</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"></path>
+            <circle cx="12" cy="10" r="2.5"></circle>
+          </svg>
+          Lieu
+        </div>
         <div id="event-location"></div>
       </div>
 
       <div class="event-info" id="link-info">
-        <div class="event-label">Lien</div>
+        <div class="event-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+               aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.1 0l3-3A5 5 0 0 0 13 2.9l-1.7 1.7"></path>
+            <path d="M14 11a5 5 0 0 0-7.1 0l-3 3A5 5 0 0 0 11 21.1l1.7-1.7"></path>
+          </svg>
+          Lien
+        </div>
         <a id="event-link" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>
       </div>
     </div>
@@ -305,7 +379,7 @@
       document.getElementById("event-title").textContent =
         event.title || "Événement sans titre";
 
-      document.getElementById("event-project").textContent =
+      document.getElementById("event-type").textContent =
         event.extendedProps.type || "Type non renseigné";
 
       document.getElementById("event-start").textContent =
@@ -393,7 +467,19 @@
           titleCell.classList.add("agenda-list-event-title");
           const location = document.createElement("span");
           location.className = "agenda-list-event-location";
-          location.textContent = info.event.extendedProps.location;
+          const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          icon.setAttribute("viewBox", "0 0 24 24");
+          icon.setAttribute("fill", "none");
+          icon.setAttribute("stroke", "currentColor");
+          icon.setAttribute("stroke-width", "1.8");
+          icon.setAttribute("stroke-linecap", "round");
+          icon.setAttribute("stroke-linejoin", "round");
+          icon.setAttribute("aria-hidden", "true");
+          const pin = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          pin.setAttribute("d", "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z");
+          icon.appendChild(pin);
+          location.appendChild(icon);
+          location.appendChild(document.createTextNode(info.event.extendedProps.location));
           titleCell.appendChild(location);
         }
       }
