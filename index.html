@@ -25,6 +25,188 @@
       margin: auto;
     }
 
+    #list-heading {
+      display: none;
+    }
+
+    body.agenda-list-mode {
+      padding: 42px 18px;
+      background: #edf0f8;
+    }
+
+    body.agenda-list-mode #calendar,
+    body.agenda-list-mode #list-heading {
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body.agenda-list-mode #list-heading {
+      display: block;
+      margin-top: 0;
+      margin-bottom: 16px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+    }
+
+    body.agenda-list-mode .fc .fc-toolbar-title {
+      display: none;
+    }
+
+    body.agenda-list-mode .fc .fc-list,
+    body.agenda-list-mode .fc .fc-list-table {
+      border: 0;
+      background: transparent;
+    }
+
+    body.agenda-list-mode .fc .fc-list-table {
+      border-collapse: separate;
+      border-spacing: 0 12px;
+    }
+
+    body.agenda-list-mode .fc .fc-list-table thead {
+      display: none;
+    }
+
+    body.agenda-list-mode .fc .fc-list-day {
+      display: none;
+    }
+
+    body.agenda-list-mode .fc .fc-list-header {
+      display: none;
+    }
+
+    body.agenda-list-mode .fc .fc-list-event-graphic,
+    body.agenda-list-mode .fc .fc-list-event-time {
+      display: none;
+    }
+
+    body.agenda-list-mode .fc .fc-list-event-title.agenda-list-card-cell {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      gap: 12px;
+      padding: 14px !important;
+      border: 0 !important;
+      border-radius: 14px;
+      background: #fff !important;
+      box-shadow: 0 4px 12px rgba(37, 48, 71, .08);
+    }
+
+    body.agenda-list-mode .agenda-list-card-cell > a {
+      display: block;
+      flex: 1;
+      order: 1;
+      min-width: 0;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .agenda-list-card-main {
+      display: grid;
+      grid-template-columns: 98px minmax(0, 1fr);
+      align-items: center;
+      gap: 18px;
+      color: #253047;
+    }
+
+    .agenda-list-date {
+      display: flex;
+      min-height: 86px;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 10px;
+      background: #edf2f7;
+      background: color-mix(in srgb, var(--event-color, #64748b) 12%, white);
+      text-align: center;
+    }
+
+    .agenda-list-date-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .03em;
+      text-transform: uppercase;
+    }
+
+    .agenda-list-date-time {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 23px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .agenda-list-content {
+      min-width: 0;
+    }
+
+    .agenda-list-card-title {
+      margin: 0 0 7px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .agenda-list-card-description {
+      display: -webkit-box;
+      margin: 0;
+      overflow: hidden;
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .agenda-list-card-location {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 7px;
+      color: #718096;
+      font-size: 12px;
+    }
+
+    .agenda-list-card-location svg {
+      width: 14px;
+      height: 14px;
+      flex: none;
+    }
+
+    .agenda-list-add-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      order: 2;
+      margin-left: auto;
+      gap: 7px;
+      padding: 10px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #334e68;
+      font: inherit;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .agenda-list-add-button:hover {
+      background: #111827;
+      color: #fff;
+    }
+
+    .agenda-list-add-button span {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    body.agenda-list-mode .fc .fc-list-event > td:not(.agenda-list-card-cell) {
+      padding: 0;
+      border: 0;
+      background: transparent !important;
+    }
+
     .fc {
       font-size: 14px;
     }
@@ -35,25 +217,6 @@
       text-transform: capitalize;
     }
 
-    .agenda-list-event-title {
-      display: flex;
-      align-items: center;
-    }
-
-    .agenda-list-event-title > a {
-      flex: 1;
-    }
-
-    .agenda-list-event-location {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      margin-left: 16px;
-      color: #718096;
-      font-size: 12px;
-      text-align: right;
-    }
-
     .event-label {
       display: flex;
       align-items: center;
@@ -61,8 +224,7 @@
     }
 
     .event-label svg,
-    #event-project svg,
-    .agenda-list-event-location svg {
+    #event-project svg {
       width: 15px;
       height: 15px;
       flex: none;
@@ -209,6 +371,7 @@
 
     @media (max-width: 600px) {
       body { padding: 8px; }
+      body.agenda-list-mode { padding: 20px 10px; }
       .fc .fc-toolbar { flex-wrap: wrap; gap: 8px; }
       .fc .fc-toolbar-title { font-size: 18px; }
       #modal { padding: 8px; }
@@ -216,12 +379,31 @@
         padding: 22px;
         max-height: calc(100vh - 16px);
       }
+      body.agenda-list-mode #list-heading { font-size: 23px; }
+      .agenda-list-card-main {
+        grid-template-columns: 72px minmax(0, 1fr);
+        gap: 12px;
+      }
+      .agenda-list-date { min-height: 76px; }
+      .agenda-list-date-time { font-size: 19px; }
+      .agenda-list-card-title { font-size: 17px; }
+      .agenda-list-add-button {
+        width: 38px;
+        flex: none;
+        padding: 8px;
+        overflow: hidden;
+        font-size: 0;
+      }
+      .agenda-list-add-button span {
+        font-size: 22px;
+      }
     }
   </style>
 </head>
 
 <body>
 
+  <h2 id="list-heading">Événements</h2>
   <div id="calendar"></div>
   <div id="empty">Aucun événement à afficher.</div>
 
@@ -513,6 +695,163 @@
       return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
     }
 
+    function formatListDate(date) {
+      return new Intl.DateTimeFormat("fr-FR", {
+        day: "2-digit",
+        month: "short"
+      }).format(date).replace(/\./g, "").toUpperCase();
+    }
+
+    function isSameDay(first, second) {
+      return first.getFullYear() === second.getFullYear() &&
+        first.getMonth() === second.getMonth() &&
+        first.getDate() === second.getDate();
+    }
+
+    function listDateLabel(event) {
+      const start = event.start;
+      if (!start) return "";
+
+      let end = event.end;
+      if (end && event.allDay) {
+        end = new Date(end);
+        end.setDate(end.getDate() - 1);
+      }
+
+      if (end && !isSameDay(start, end)) {
+        const startMonth = new Intl.DateTimeFormat("fr-FR", {month: "short"})
+          .format(start).replace(/\./g, "").toUpperCase();
+        const endMonth = new Intl.DateTimeFormat("fr-FR", {month: "short"})
+          .format(end).replace(/\./g, "").toUpperCase();
+        const startDay = new Intl.DateTimeFormat("fr-FR", {day: "2-digit"}).format(start);
+        const endDay = new Intl.DateTimeFormat("fr-FR", {day: "2-digit"}).format(end);
+
+        if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+          return `${startDay}–${endDay} ${startMonth}`;
+        }
+        return `${startDay} ${startMonth}–${endDay} ${endMonth}`;
+      }
+
+      if (isSameDay(start, new Date())) return "AUJOURD'HUI";
+      return formatListDate(start);
+    }
+
+    function createLocationIcon() {
+      const namespace = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(namespace, "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "1.8");
+      icon.setAttribute("stroke-linecap", "round");
+      icon.setAttribute("stroke-linejoin", "round");
+      icon.setAttribute("aria-hidden", "true");
+
+      const pin = document.createElementNS(namespace, "path");
+      pin.setAttribute("d", "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z");
+      icon.appendChild(pin);
+      return icon;
+    }
+
+    function createListCardMain(event) {
+      const card = document.createElement("div");
+      card.className = "agenda-list-card-main";
+      if (event.backgroundColor) {
+        card.style.setProperty("--event-color", event.backgroundColor);
+      }
+
+      const dateTile = document.createElement("div");
+      dateTile.className = "agenda-list-date";
+      const dateLabel = document.createElement("span");
+      dateLabel.className = "agenda-list-date-label";
+      dateLabel.textContent = listDateLabel(event);
+      const timeLabel = document.createElement("span");
+      timeLabel.className = "agenda-list-date-time";
+      timeLabel.textContent = event.allDay
+        ? "Journée"
+        : new Intl.DateTimeFormat("fr-FR", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).format(event.start);
+      dateTile.append(dateLabel, timeLabel);
+
+      const content = document.createElement("div");
+      content.className = "agenda-list-content";
+      const title = document.createElement("h3");
+      title.className = "agenda-list-card-title";
+      title.textContent = event.title || "Événement sans titre";
+      content.appendChild(title);
+
+      if (event.extendedProps.description) {
+        const description = document.createElement("p");
+        description.className = "agenda-list-card-description";
+        description.textContent = event.extendedProps.description;
+        content.appendChild(description);
+      }
+
+      if (event.extendedProps.location) {
+        const location = document.createElement("div");
+        location.className = "agenda-list-card-location";
+        location.append(
+          createLocationIcon(),
+          document.createTextNode(event.extendedProps.location)
+        );
+        content.appendChild(location);
+      }
+
+      card.append(dateTile, content);
+      return card;
+    }
+
+    let listDeduplicationScheduled = false;
+
+    function scheduleListDeduplication() {
+      if (listDeduplicationScheduled) return;
+      listDeduplicationScheduled = true;
+
+      window.requestAnimationFrame(() => {
+        listDeduplicationScheduled = false;
+        if (!document.body.classList.contains("agenda-list-mode")) return;
+
+        const renderedIds = new Set();
+        document.querySelectorAll(".fc-list-event[data-agenda-event-id]").forEach(row => {
+          const eventId = row.dataset.agendaEventId;
+          row.style.display = renderedIds.has(eventId) ? "none" : "";
+          renderedIds.add(eventId);
+        });
+      });
+    }
+
+    function mountListEvent(info) {
+      const event = info.event;
+      info.el.dataset.agendaEventId = String(event.id);
+
+      const titleCell = info.el.querySelector(".fc-list-event-title");
+      if (!titleCell) return;
+
+      titleCell.classList.add("agenda-list-card-cell");
+      if (titleCell.querySelector(".agenda-list-add-button")) return;
+
+      const action = document.createElement("button");
+      action.type = "button";
+      action.className = "agenda-list-add-button";
+      action.setAttribute("aria-label", `Exporter ${event.title || "l'événement"} au format ICS`);
+      const plus = document.createElement("span");
+      plus.setAttribute("aria-hidden", "true");
+      plus.textContent = "+";
+      action.append(plus, document.createTextNode("Ajouter au calendrier"));
+      action.addEventListener("click", clickEvent => {
+        clickEvent.preventDefault();
+        clickEvent.stopPropagation();
+        const currentEvent = calendar.getEventById(String(event.id));
+        if (currentEvent) exportEventIcs(currentEvent);
+      });
+
+      titleCell.appendChild(action);
+      scheduleListDeduplication();
+    }
+
     function exportEventIcs(event) {
       const timestamp = formatIcsDateTime(new Date());
       const lines = [
@@ -678,31 +1017,27 @@
           info.jsEvent.preventDefault();
           openModal(info.event);
         },
+        viewDidMount: function(info) {
+          document.body.classList.toggle(
+            "agenda-list-mode",
+            info.view.type.startsWith("list")
+          );
+          scheduleListDeduplication();
+        },
+        datesSet: function() {
+          scheduleListDeduplication();
+        },
+        eventsSet: function() {
+          scheduleListDeduplication();
+        },
         eventDidMount: function(info) {
-          if (!info.view.type.startsWith("list") || !info.event.extendedProps.location) {
-            return;
-          }
-
-          const titleCell = info.el.querySelector(".fc-list-event-title");
-          if (!titleCell) return;
-
-          titleCell.classList.add("agenda-list-event-title");
-          const location = document.createElement("span");
-          location.className = "agenda-list-event-location";
-          const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-          icon.setAttribute("viewBox", "0 0 24 24");
-          icon.setAttribute("fill", "none");
-          icon.setAttribute("stroke", "currentColor");
-          icon.setAttribute("stroke-width", "1.8");
-          icon.setAttribute("stroke-linecap", "round");
-          icon.setAttribute("stroke-linejoin", "round");
-          icon.setAttribute("aria-hidden", "true");
-          const pin = document.createElementNS("http://www.w3.org/2000/svg", "path");
-          pin.setAttribute("d", "M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z");
-          icon.appendChild(pin);
-          location.appendChild(icon);
-          location.appendChild(document.createTextNode(info.event.extendedProps.location));
-          titleCell.appendChild(location);
+          if (info.view.type.startsWith("list")) mountListEvent(info);
+        },
+        eventContent: function(info) {
+          if (!info.view.type.startsWith("list")) return;
+          return {
+            domNodes: [createListCardMain(info.event)]
+          };
         }
       }
     );

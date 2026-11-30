@@ -5,7 +5,7 @@ library ([fullcalendar](https://fullcalendar.io/)). It has following additional
 features :
 
 - beautiful layout rather than card view when clicking on events
-- list view of future events
+- card-style list view with event date, time, details and per-event calendar export
 - optional configuration column to enable or disable event visibility
 - optional event location and link
 - ICS export for importing events into Outlook or Google Calendar
@@ -29,11 +29,11 @@ On the right side configuration panel, choose and map these columns:
 - `visibility`: optional Bool (`false` hides a row)
 - `type`: optional Text or Choice
 - `contact`: optional Text
-- `location`: optional Text; shown in event details and at the right of list entries
+- `location`: optional Text; shown in event details and list cards
 - `link`: optional Text containing an `http://` or `https://` URL, shown in event details
 - `image`: optional Attachments column; the first attached image is shown in event details
 
-In an event's details, use **Exporter cet événement (.ics)** to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
+In the list view, use **Ajouter au calendrier** on an event card, or **Exporter cet événement (.ics)** in its details, to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 
 ## External integration
 
