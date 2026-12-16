@@ -617,6 +617,13 @@
         (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value));
     }
 
+    function hasZeroTime(value) {
+      if (!value) return false;
+      const date = new Date(value);
+      if (isNaN(date.getTime())) return false;
+      return date.getHours() === 0 && date.getMinutes() === 0;
+    }
+
     function isVisible(value) {
       if (value === null || value === undefined || value === "") return true;
       if (typeof value === "string") {
@@ -1202,12 +1209,24 @@
           const start = dateValue(record.start);
           const end = dateValue(record.end);
 
+          // Sans heure explicite (début et fin à 00:00), l'événement est
+          // affiché "journée entière" : aucune heure n'est montrée.
+          const allDay = isDateOnly(record.start) ||
+            (hasZeroTime(start) && (!end || hasZeroTime(end)));
+
+          // FullCalendar considère la fin comme exclusive : pour un événement
+          // "journée entière" d'un seul jour, on ne transmet pas de fin.
+          let endValue = end;
+          if (allDay && end && isSameDay(new Date(start), new Date(end))) {
+            endValue = null;
+          }
+
           return {
             id: String(record.id),
             title: title,
             start: start,
-            end: end,
-            allDay: isDateOnly(record.start),
+            end: endValue,
+            allDay: allDay,
             backgroundColor: projectColor(type),
             borderColor: projectColor(type),
             extendedProps: {
