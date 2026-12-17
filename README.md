@@ -8,6 +8,7 @@ features :
 - card-style list view with event date, time, details and per-event calendar export
 - optional configuration column to enable or disable event visibility
 - optional event location and link
+- optional event tags from a Text or ChoiceList column, shown as small badges in event details and list cards
 - ICS export for importing events into Outlook or Google Calendar
 - optional event image from an Attachments column
 
@@ -32,6 +33,7 @@ On the right side configuration panel, choose and map these columns:
 - `location`: optional Text; shown in event details and list cards
 - `link`: optional Text containing an `http://` or `https://` URL, shown in event details
 - `image`: optional Attachments column; the first attached image is shown in event details and as a filtered date-tile thumbnail in list view
+- `tags`: optional Text or ChoiceList column; a single string (Text column) or a list of strings (ChoiceList column), shown as small badges in event details and list cards
 
 In the list view, use **Ajouter au calendrier** on an event card, or **Exporter cet événement (.ics)** in its details, to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 
