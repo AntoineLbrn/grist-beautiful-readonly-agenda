@@ -278,31 +278,6 @@
       border-radius: 4px;
     }
 
-    .fc .fc-daygrid-bg-event {
-      cursor: pointer;
-      pointer-events: auto;
-      overflow: visible;
-    }
-
-    .long-event-pill {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      z-index: 3;
-      max-width: calc(100% - 6px);
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: rgba(255,255,255,.92);
-      color: var(--event-color, #334e68);
-      font-size: 10.5px;
-      font-weight: 600;
-      line-height: 1.7;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      box-shadow: 0 1px 3px rgba(15,23,42,.25);
-    }
-
     /* Popup */
     #modal {
       display: none;
@@ -583,11 +558,6 @@
   </div>
 
   <script>
-    // Seuil de durée en jours : au-delà, un événement "journée entière" devient une
-    // bande de fond dans la vue mois (ex. une exposition d'un mois) au lieu d'une
-    // rangée entière sur chacun de ses jours. Réglable ici.
-    const LONG_EVENT_THRESHOLD_DAYS = 7;
-
     const modal = document.getElementById("modal");
     let activeEvent = null;
 
@@ -652,18 +622,6 @@
       const date = new Date(value);
       if (isNaN(date.getTime())) return false;
       return date.getHours() === 0 && date.getMinutes() === 0;
-    }
-
-    // Durée en jours entre deux dates ISO (1 jour = 86 400 000 ms). Retourne 0 si
-    // une date est absente ou invalide (événement sans fin, valeur illisible).
-    // Les dates "journée entière" sont des chaînes AAAA-MM-JJ (minuit UTC) : la
-    // différence en jours est donc exacte (30 pour une exposition du 1er au 31).
-    function eventDurationDays(startIso, endIso) {
-      if (!startIso || !endIso) return 0;
-      const startMs = Date.parse(startIso);
-      const endMs = Date.parse(endIso);
-      if (isNaN(startMs) || isNaN(endMs)) return 0;
-      return Math.round((endMs - startMs) / 86400000);
     }
 
     function isVisible(value) {
@@ -1135,17 +1093,10 @@
         },
         events: [],
         eventClick: function(info) {
-          // Garde-fou : les bandes de fond (événements longs en vue mois) ne
-          // déclenchent pas le clic standard FullCalendar ; elles ont leur propre
-          // écouteur posé dans eventDidMount (évite un double openModal).
-          if (info.event.display === "background") return;
           info.jsEvent.preventDefault();
           openModal(info.event);
         },
         viewDidMount: function(info) {
-          // La vue est connue ici : on reconstruit les événements pour appliquer
-          // le rendu background (vue mois) ou normal (vue liste).
-          refreshEvents();
           document.body.classList.toggle(
             "agenda-list-mode",
             info.view.type.startsWith("list")
@@ -1160,28 +1111,6 @@
         },
         eventDidMount: function(info) {
           if (info.view.type.startsWith("list")) mountListEvent(info);
-
-          // Événement long en vue mois : bande de fond cliquable + pastille au
-          // premier jour (titre tronqué), tooltip natif avec le titre complet.
-          if (info.event.extendedProps.longEvent &&
-              info.event.display === "background") {
-            info.el.classList.add("long-event-band");
-            info.el.addEventListener("click", clickEvent => {
-              clickEvent.preventDefault();
-              openModal(info.event);
-            });
-            info.el.title = info.event.title || "";
-
-            const pill = document.createElement("span");
-            pill.className = "long-event-pill";
-            pill.textContent = info.event.title || "Événement";
-            pill.setAttribute("aria-hidden", "true");
-            info.el.appendChild(pill);
-            info.el.style.setProperty(
-              "--event-color",
-              info.event.backgroundColor
-            );
-          }
         },
       }
     );
@@ -1265,10 +1194,9 @@
       ]
     });
 
-    let lastEventRecords = [];
-
-    function buildEvents(mappedRecords) {
-      return mappedRecords
+    grist.onRecords(function(records, mappings) {
+      const mappedRecords = grist.mapColumnNames(records, {mappings});
+      const events = mappedRecords
         .filter(record => record.start && isVisible(record.visibility))
         .map(record => {
           const title = record.title || "Sans titre";
@@ -1293,25 +1221,12 @@
             endValue = null;
           }
 
-          // Durée en jours et classification "événement long" : un événement
-          // "journée entière" d'au moins LONG_EVENT_THRESHOLD_DAYS jours (ex. une
-          // exposition d'environ un mois) est rendu en bande de fond dans la vue
-          // mois afin de ne pas occuper une rangée sur chacun de ses jours.
-          const durationDays = eventDurationDays(start, end);
-          const isLongEvent = allDay && durationDays >= LONG_EVENT_THRESHOLD_DAYS;
-
           return {
             id: String(record.id),
             title: title,
             start: start,
             end: endValue,
             allDay: allDay,
-            // En vue mois (dayGrid), un événement long devient une bande de fond
-            // sans texte intégré ; en vue liste, il reste une carte normale (le
-            // rendu background n'existe pas en vue liste).
-            display: isLongEvent && calendar.view.type.startsWith("dayGrid")
-              ? "background"
-              : "auto",
             backgroundColor: projectColor(type),
             borderColor: projectColor(type),
             extendedProps: {
@@ -1320,26 +1235,16 @@
               contact: contact,
               location: location,
               link: link,
-              image: image,
-              longEvent: isLongEvent
+              image: image
             }
           };
         });
 
-    }
-
-    function refreshEvents() {
-      const events = buildEvents(lastEventRecords);
       calendar.removeAllEvents();
-      if (events.length) calendar.addEventSource(events);
+      calendar.addEventSource(events);
 
       document.getElementById("empty").style.display =
         events.length ? "none" : "block";
-    }
-
-    grist.onRecords(function(records, mappings) {
-      lastEventRecords = grist.mapColumnNames(records, {mappings});
-      refreshEvents();
     }, {keepEncoded: true});
   </script>
 
