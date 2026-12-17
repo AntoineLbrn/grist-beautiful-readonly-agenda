@@ -118,6 +118,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      padding: 10px 8px;
       border-radius: 10px;
       background: #edf2f7;
       background: color-mix(in srgb, var(--event-color, #64748b) 12%, white);
@@ -451,7 +452,7 @@
         grid-template-columns: 72px minmax(0, 1fr);
         gap: 12px;
       }
-      .agenda-list-date { min-height: 76px; }
+      .agenda-list-date { min-height: 76px; padding: 8px 4px; }
       .agenda-list-date-time { font-size: 19px; }
       .agenda-list-card-title { font-size: 17px; }
       .agenda-list-add-button {
@@ -1246,7 +1247,7 @@
           right: "dayGridMonth,dayGridWeek,listMonth"
         },
         buttonText: {
-          today: "Aujourd'hui",
+          today: "",
           month: "Calendrier",
           week: "Semaine",
           list: "Liste"
@@ -1376,7 +1377,7 @@
     grist.onRecords(function(records, mappings) {
       const mappedRecords = grist.mapColumnNames(records, {mappings});
       const events = mappedRecords
-        .filter(record => record.start && isVisible(record.visibility))
+        .filter(record => record.start && isVisible(record.visibility) && (record.title || record.type))
         .map(record => {
           const title = record.title || "Sans titre";
           const type = record.type || record.projet || "";

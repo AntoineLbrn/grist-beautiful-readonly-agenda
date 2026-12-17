@@ -7,6 +7,7 @@ features :
 - beautiful layout rather than card view when clicking on events
 - card-style list view with event date, time, details and per-event calendar export
 - optional configuration column to enable or disable event visibility
+- list view hides rows with neither a title nor a type (an event row is shown only if it has at least a title or a type, even if it has a date and is visible)
 - optional event location and link
 - optional event tags from a Text or ChoiceList column, shown as small badges in event details and list cards
 - ICS export for importing events into Outlook or Google Calendar
