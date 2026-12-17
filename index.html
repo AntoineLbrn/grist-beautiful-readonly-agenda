@@ -312,18 +312,19 @@
       display: block;
     }
 
-    /* Filtre par tags : wrapper relatif autour du bouton (DOM FullCalendar),
-       popup positionné juste sous le bouton, au-dessus des cellules. */
-    .tag-filter-wrap {
-      position: relative;
-      display: inline-block;
+    /* Conteneur des options du widget (lu par Grist dans le panneau de
+       configuration du widget) : masqué dans le widget rendu. */
+    #settings {
+      display: none;
     }
+
+    /* Filtre par tags : l'icône est portée par le bouton FullCalendar
+       (.fc-tagFilter-button) ; le popup est attaché au body en position
+       fixed et positionné à l'ouverture par JavaScript. */
 
     .tag-filter-popup {
       display: none;
-      position: absolute;
-      top: calc(100% + 8px);
-      right: 0;
+      position: fixed;
       z-index: 1200;
       min-width: 210px;
       max-width: 270px;
@@ -407,11 +408,11 @@
        pas affectee). Les evenements etant en flux normal (body "unbalanced"),
        les titres peuvent alors s'afficher sur plusieurs lignes. */
     .fc-dayGridWeek-view .fc-daygrid-day {
-      min-height: 170px;
+      min-height: 340px;
       vertical-align: top;
     }
     .fc-dayGridWeek-view .fc-daygrid-day-frame {
-      min-height: 170px;
+      min-height: 340px;
     }
     .fc-dayGridWeek-view .fc-daygrid-event {
       white-space: normal;
@@ -596,7 +597,7 @@
       /* Vue semaine : cellules un peu moins hautes sur mobile */
       .fc-dayGridWeek-view .fc-daygrid-day,
       .fc-dayGridWeek-view .fc-daygrid-day-frame {
-        min-height: 130px;
+        min-height: 260px;
       }
     }
   </style>
@@ -607,6 +608,13 @@
   <h2 id="list-heading">Événements</h2>
   <div id="calendar"></div>
   <div id="empty">Aucun événement à afficher.</div>
+
+  <div id="settings" hidden>
+    <label>
+      <input type="checkbox" data-option="showTagFilter" checked>
+      Afficher le filtre par tags
+    </label>
+  </div>
 
   <div id="modal" role="dialog" aria-modal="true"
        aria-labelledby="event-title">
@@ -1339,9 +1347,9 @@
     let lastMappings = null;
     let availableTags = [];
     const selectedTags = new Set();
-    let tagFilterWrapper = null;
+    let showTagFilter = true; // Option du widget (défaut : filtre affiché).
     let tagFilterPopup = null;
-    let tagFilterButton = null;
+    let isTagFilterPopupOpen = false;
 
     function createFilterIcon() {
       const namespace = "http://www.w3.org/2000/svg";
@@ -1360,28 +1368,23 @@
       return icon;
     }
 
-    function installTagFilterButton() {
+    // Popup unique, attaché à document.body (position: fixed) : immunisé
+    // contre les re-rendus de la toolbar FullCalendar (les boutons sont
+    // recréés à chaque changement de vue / navigation).
+    tagFilterPopup = document.createElement("div");
+    tagFilterPopup.className = "tag-filter-popup";
+    tagFilterPopup.setAttribute("role", "dialog");
+    tagFilterPopup.setAttribute("aria-label", "Filtrer par tags");
+    document.body.appendChild(tagFilterPopup);
+
+    function decorateTagFilterButton() {
       const button = document.querySelector(".fc-tagFilter-button");
-      if (!button || button.dataset.agendaTagFilterInstalled === "1") return;
-      button.dataset.agendaTagFilterInstalled = "1";
+      if (!button) return;
       button.setAttribute("aria-label", "Filtrer par tags");
       button.setAttribute("title", "Filtrer par tags");
-      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-expanded", isTagFilterPopupOpen ? "true" : "false");
       button.replaceChildren(createFilterIcon());
-      tagFilterButton = button;
-
-      tagFilterWrapper = document.createElement("span");
-      tagFilterWrapper.className = "tag-filter-wrap";
-      button.parentNode.insertBefore(tagFilterWrapper, button);
-      tagFilterWrapper.appendChild(button);
-
-      tagFilterPopup = document.createElement("div");
-      tagFilterPopup.className = "tag-filter-popup";
-      tagFilterPopup.setAttribute("role", "dialog");
-      tagFilterPopup.setAttribute("aria-label", "Filtrer par tags");
-      tagFilterWrapper.appendChild(tagFilterPopup);
-
-      updateTagFilterButton();
+      return button;
     }
 
     function syncTagFilterPopup() {
@@ -1429,41 +1432,56 @@
     }
 
     function updateTagFilterButton() {
-      if (!tagFilterWrapper) return;
-      const hasTags = availableTags.length > 0;
-      tagFilterWrapper.style.display = hasTags ? "" : "none";
-      if (!hasTags) closeTagFilterPopup();
+      const button = decorateTagFilterButton();
+      if (!button) return;
+      const visible = showTagFilter && availableTags.length > 0;
+      button.style.display = visible ? "" : "none";
+      if (!visible) closeTagFilterPopup();
     }
 
     function openTagFilterPopup() {
-      if (!tagFilterPopup || availableTags.length === 0) return;
+      if (!tagFilterPopup || availableTags.length === 0 || !showTagFilter) return;
       syncTagFilterPopup();
+      const button = decorateTagFilterButton();
+      if (button) {
+        // Popup en position: fixed : positionné une fois à l'ouverture,
+        // clampé dans le viewport (8px de marge).
+        const rect = button.getBoundingClientRect();
+        tagFilterPopup.style.top = rect.bottom + 8 + "px";
+        tagFilterPopup.style.left =
+          Math.max(8, Math.min(rect.left, window.innerWidth - 8 - 270)) + "px";
+      }
       tagFilterPopup.classList.add("open");
-      if (tagFilterButton) tagFilterButton.setAttribute("aria-expanded", "true");
+      isTagFilterPopupOpen = true;
+      if (button) button.setAttribute("aria-expanded", "true");
     }
 
     function closeTagFilterPopup() {
       if (!tagFilterPopup) return;
       tagFilterPopup.classList.remove("open");
-      if (tagFilterButton) tagFilterButton.setAttribute("aria-expanded", "false");
+      isTagFilterPopupOpen = false;
+      const button = document.querySelector(".fc-tagFilter-button");
+      if (button) button.setAttribute("aria-expanded", "false");
     }
 
     function toggleTagFilterPopup() {
-      if (tagFilterPopup && tagFilterPopup.classList.contains("open")) {
+      if (isTagFilterPopupOpen) {
         closeTagFilterPopup();
       } else {
         openTagFilterPopup();
       }
     }
 
-    // Clic en dehors du popup : fermeture.
+    // Écouteur DÉLÉGUÉ sur document : fonctionne même quand FullCalendar
+    // recrée les boutons de la toolbar (changement de vue, navigation).
+    // Clic sur le bouton filtre : ouverture/fermeture ; clic en dehors du
+    // popup : fermeture.
     document.addEventListener("click", (e) => {
-      if (
-        tagFilterPopup &&
-        tagFilterPopup.classList.contains("open") &&
-        tagFilterWrapper &&
-        !tagFilterWrapper.contains(e.target)
-      ) {
+      if (e.target.closest(".fc-tagFilter-button")) {
+        toggleTagFilterPopup();
+        return;
+      }
+      if (isTagFilterPopupOpen && tagFilterPopup && !tagFilterPopup.contains(e.target)) {
         closeTagFilterPopup();
       }
     });
@@ -1519,9 +1537,11 @@
           right: "dayGridMonth,dayGridWeek,listMonth"
         },
         customButtons: {
+          // Le clic est géré par l'écouteur délégué sur document
+          // (e.target.closest(".fc-tagFilter-button")) : les boutons de la
+          // toolbar sont recréés par FullCalendar à chaque re-rendu.
           tagFilter: {
-            text: "",
-            click: () => toggleTagFilterPopup()
+            text: ""
           }
         },
         buttonText: {
@@ -1547,13 +1567,14 @@
             info.view.type.startsWith("list")
           );
           installTodayButtonIcon();
-          installTagFilterButton();
+          updateTagFilterButton();
           closeTagFilterPopup();
           updateListHeading(info.view);
           scheduleListDeduplication();
         },
         datesSet: function(arg) {
           updateListHeading(arg && arg.view ? arg.view : calendar.view);
+          updateTagFilterButton();
           scheduleListDeduplication();
         },
         eventsSet: function() {
@@ -1568,7 +1589,7 @@
     calendar.render();
 
     installTodayButtonIcon();
-    installTagFilterButton();
+    updateTagFilterButton();
     updateListHeading(calendar.view);
 
     // Connexion à Grist : lecture seule
@@ -1653,6 +1674,15 @@
           optional: true
         }
       ]
+    });
+
+    // Option de configuration du widget (panneau de configuration Grist) :
+    // « Afficher le filtre par tags ». Les options ne sont pas encore
+    // définies tant que l'utilisateur n'a pas touché au panneau de config :
+    // options est alors null → on garde la valeur par défaut (true).
+    grist.onOptions((options) => {
+      showTagFilter = !options || options.showTagFilter !== false;
+      updateTagFilterButton();
     });
 
     function collectAvailableTags(mappedRecords) {
