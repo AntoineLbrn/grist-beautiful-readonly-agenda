@@ -1111,8 +1111,6 @@
       if (e.key === "Escape") closeModal();
     });
 
-    let lastEventRecords = [];
-
     const calendar = new FullCalendar.Calendar(
       document.getElementById("calendar"), {
         locale: "fr",
@@ -1266,6 +1264,8 @@
         }
       ]
     });
+
+    let lastEventRecords = [];
 
     function buildEvents(mappedRecords) {
       return mappedRecords
