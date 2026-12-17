@@ -11,6 +11,9 @@ features :
 - optional event tags from a Text or ChoiceList column, shown as small badges in event details and list cards
 - ICS export for importing events into Outlook or Google Calendar
 - optional event image from an Attachments column
+- today button rendered as a home icon (aria-label and tooltip "Aller à aujourd'hui", keeps its "go to today" action)
+- week view ("Semaine") in addition to month calendar and list views
+- list view heading showing the currently displayed period (e.g. "Événements · Décembre 2026") or the exact date range (e.g. "15 – 21 décembre 2026")
 
 ## Setup
 

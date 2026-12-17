@@ -278,6 +278,19 @@
       border-color: #243b53;
     }
 
+    .fc .fc-today-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 9px;
+    }
+
+    .fc .fc-today-button svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
     .fc-event {
       cursor: pointer;
       border: none;
@@ -1151,6 +1164,76 @@
       if (e.key === "Escape") closeModal();
     });
 
+    function createHomeIcon() {
+      const namespace = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(namespace, "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "1.8");
+      icon.setAttribute("stroke-linecap", "round");
+      icon.setAttribute("stroke-linejoin", "round");
+      icon.setAttribute("aria-hidden", "true");
+
+      const roof = document.createElementNS(namespace, "path");
+      roof.setAttribute("d", "M3 11 12 3l9 8");
+      icon.appendChild(roof);
+
+      const walls = document.createElementNS(namespace, "path");
+      walls.setAttribute("d", "M5 9.5V21h14V9.5");
+      icon.appendChild(walls);
+
+      return icon;
+    }
+
+    function installTodayButtonIcon() {
+      const button = document.querySelector(".fc-today-button");
+      if (!button || button.dataset.agendaHomeIconInstalled === "1") return;
+      button.dataset.agendaHomeIconInstalled = "1";
+      button.setAttribute("aria-label", "Aller à aujourd'hui");
+      button.setAttribute("title", "Aller à aujourd'hui");
+      button.replaceChildren(createHomeIcon());
+    }
+
+    function formatDateRange(start, end) {
+      const dayStart = new Intl.DateTimeFormat("fr-FR", {day: "numeric"}).format(start);
+      const dayEnd = new Intl.DateTimeFormat("fr-FR", {day: "numeric"}).format(end);
+      const monthStart = new Intl.DateTimeFormat("fr-FR", {month: "long"}).format(start);
+      const monthEnd = new Intl.DateTimeFormat("fr-FR", {month: "long"}).format(end);
+      const yearStart = start.getFullYear();
+      const yearEnd = end.getFullYear();
+
+      if (yearStart === yearEnd) {
+        if (monthStart === monthEnd) {
+          return dayStart === dayEnd
+            ? dayStart + " " + monthStart + " " + yearStart
+            : dayStart + " – " + dayEnd + " " + monthStart + " " + yearStart;
+        }
+        return dayStart + " " + monthStart + " – " + dayEnd + " " + monthEnd + " " + yearStart;
+      }
+      return dayStart + " " + monthStart + " " + yearStart + " – " + dayEnd + " " + monthEnd + " " + yearEnd;
+    }
+
+    function updateListHeading(view) {
+      const heading = document.getElementById("list-heading");
+      if (!heading) return;
+
+      let period;
+      if (view.type.includes("Month")) {
+        period = new Intl.DateTimeFormat("fr-FR", {
+          month: "long",
+          year: "numeric"
+        }).format(view.currentStart);
+        period = period.charAt(0).toUpperCase() + period.slice(1);
+      } else {
+        const endInclusive = new Date(view.currentEnd);
+        endInclusive.setDate(endInclusive.getDate() - 1);
+        period = formatDateRange(view.currentStart, endInclusive);
+      }
+
+      heading.textContent = "Événements · " + period;
+    }
+
     const calendar = new FullCalendar.Calendar(
       document.getElementById("calendar"), {
         locale: "fr",
@@ -1160,11 +1243,12 @@
         headerToolbar: {
           left: "prev,next today",
           center: "title",
-          right: "dayGridMonth,listMonth"
+          right: "dayGridMonth,dayGridWeek,listMonth"
         },
         buttonText: {
           today: "Aujourd'hui",
           month: "Calendrier",
+          week: "Semaine",
           list: "Liste"
         },
         noEventsContent: "Aucun événement",
@@ -1183,9 +1267,12 @@
             "agenda-list-mode",
             info.view.type.startsWith("list")
           );
+          installTodayButtonIcon();
+          updateListHeading(info.view);
           scheduleListDeduplication();
         },
-        datesSet: function() {
+        datesSet: function(arg) {
+          updateListHeading(arg && arg.view ? arg.view : calendar.view);
           scheduleListDeduplication();
         },
         eventsSet: function() {
@@ -1198,6 +1285,9 @@
     );
 
     calendar.render();
+
+    installTodayButtonIcon();
+    updateListHeading(calendar.view);
 
     // Connexion à Grist : lecture seule
     grist.ready({
