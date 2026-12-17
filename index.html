@@ -434,8 +434,8 @@
       min-height: 340px;
     }
     /* Événements agrandis en vue semaine (la vue mois reste compacte) :
-       padding/chips plus généreux, titre 16px multi-lignes (clamp 3),
-       heure 13px gras, espacement vertical 4px entre événements (mécanisme
+       padding/chips plus généreux, titre 14px multi-lignes (clamp 3),
+       heure 12px gras, espacement vertical 4px entre événements (mécanisme
        natif FullCalendar : margin-top, les harness sont en flux normal). */
     .fc-dayGridWeek-view .fc-daygrid-event {
       white-space: normal;
@@ -444,7 +444,7 @@
       margin-top: 4px;
     }
     .fc-dayGridWeek-view .fc-daygrid-event .fc-event-time {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
     }
     .fc-dayGridWeek-view .fc-daygrid-event .fc-event-title {
@@ -454,7 +454,7 @@
       white-space: normal;
       overflow: hidden;
       line-height: 1.3;
-      font-size: 16px;
+      font-size: 14px;
     }
 
     /* Popup */
@@ -1382,11 +1382,23 @@
     // sélection (case à cocher ou « Tout effacer »), tous les tags disponibles
     // sont cochés et la sélection est resynchronisée à chaque renderEvents
     // (les nouveaux tags arrivant dans les données sont donc cochés d'office).
+    // Paramètres URL du widget, lus UNE SEULE FOIS au chargement (variables
+    // capturées ici ; lecture unique de window.location.search pour les trois
+    // paramètres tags / view / showTagFilter, voir readUrlParams). `view`
+    // détermine initialView à la construction du calendrier (figé à cet
+    // instant, la toolbar reste ensuite libre) ; `showTagFilter` force
+    // l'affichage ou le masquage du bouton filtre indépendamment de l'option
+    // de configuration (précédence assumée : URL > config, voir
+    // resolveShowTagFilter) ; `tags` pré-filtre la sélection au premier
+    // rendu (voir renderEvents).
+    const urlParams = readUrlParams(window.location.search);
+    const urlShowTagFilter = urlParams.showTagFilter;
+
     let tagFilterPristine = true;
-    let showTagFilter = true; // Option du widget (défaut : filtre affiché).
+    let showTagFilter = resolveShowTagFilter(urlShowTagFilter, null); // Option du widget (défaut : filtre affiché).
     // Pré-filtre par URL (`?tags=...`) : le paramètre n'est lu qu'une seule
     // fois, au premier renderEvents (variable de garde, voir aussi
-    // readTagPresetFromUrl). Une fois consommé, il n'interfère plus avec les
+    // renderEvents). Une fois consommé, il n'interfère plus avec les
     // interactions utilisateur suivantes.
     let tagFilterPresetApplied = false;
     let tagFilterPopup = null;
@@ -1589,7 +1601,10 @@
     const calendar = new FullCalendar.Calendar(
       document.getElementById("calendar"), {
         locale: "fr",
-        initialView: "dayGridMonth",
+        // Vue initiale forcée par l'URL (?view=...), défaut dayGridMonth.
+        // Figée à la construction du calendrier : l'utilisateur peut ensuite
+        // changer de vue via la toolbar comme d'habitude.
+        initialView: urlParams.view,
         height: "auto",
         firstDay: 1,
         headerToolbar: {
@@ -1742,7 +1757,11 @@
     // définies tant que l'utilisateur n'a pas touché au panneau de config :
     // options est alors null → on garde la valeur par défaut (true).
     grist.onOptions((options) => {
-      showTagFilter = !options || options.showTagFilter !== false;
+      // Précédence : l'override URL (?showTagFilter=...), s'il est présent,
+      // PRÉDOMINE sur l'option de configuration ; sinon c'est l'option qui
+      // s'applique (défaut true quand options est null, tant que le panneau
+      // de configuration n'a pas été touché).
+      showTagFilter = resolveShowTagFilter(urlShowTagFilter, options);
       updateTagFilterButton();
     });
 
@@ -1760,18 +1779,69 @@
     // et retourne la liste des tags demandés (plusieurs occurrences fusionnées,
     // valeurs décodées par URLSearchParams puis découpées aux virgules).
     // Retourne null si le paramètre est absent ; [] si présent mais vide.
-    function readTagPresetFromUrl(search) {
+    // --- Paramètres URL (lues une seule fois, voir urlParams ci-dessus) ---
+
+    // `view` : vue initiale du calendrier (?view=week|month|list).
+    // week -> dayGridWeek, month -> dayGridMonth, list -> listMonth ;
+    // valeur inconnue ou absente -> défaut dayGridMonth. La vue n'est
+    // appliquée qu'à la construction (initialView est figé à cet instant) ;
+    // l'utilisateur peut ensuite changer de vue via la toolbar comme
+    // d'habitude.
+    function readInitialViewFromUrl(search) {
+      if (!search) return "dayGridMonth";
+      const view = new URLSearchParams(search).get("view");
+      if (view === "week") return "dayGridWeek";
+      if (view === "month") return "dayGridMonth";
+      if (view === "list") return "listMonth";
+      return "dayGridMonth";
+    }
+
+    // `showTagFilter` : force l'affichage ou le masquage du bouton filtre
+    // indépendamment de l'option de configuration (?showTagFilter=0|1 ;
+    // valeurs acceptées 0|false|off -> false, 1|true|on -> true, insensibles
+    // à la casse). Retourne true/false, ou null si le paramètre est absent
+    // ou invalide (on retombe alors sur l'option de configuration).
+    function readShowTagFilterFromUrl(search) {
       if (!search) return null;
+      const value = new URLSearchParams(search).get("showTagFilter");
+      if (value === null) return null;
+      const normalized = String(value).trim().toLowerCase();
+      if (normalized === "1" || normalized === "true" || normalized === "on") return true;
+      if (normalized === "0" || normalized === "false" || normalized === "off") return false;
+      return null;
+    }
+
+    // Décision d'affichage du bouton filtre. Précédence assumée et
+    // documentée : le paramètre URL `showTagFilter` (s'il est présent)
+    // PRÉDOMINE sur l'option de configuration gérée par grist.onOptions ;
+    // défaut true tant que l'option n'est pas définie (options null).
+    function resolveShowTagFilter(urlValue, options) {
+      if (urlValue !== null) return urlValue;
+      return !options || options.showTagFilter !== false;
+    }
+
+    // Lecture unique de window.location.search au chargement du widget, pour
+    // les trois paramètres : tags (pré-filtre, null si absent, [] si présent
+    // mais vide — logique historiquement portée par readTagPresetFromUrl),
+    // view (vue initiale FullCalendar) et showTagFilter (override URL).
+    function readUrlParams(search) {
+      if (!search) return { tags: null, view: "dayGridMonth", showTagFilter: null };
       const params = new URLSearchParams(search);
-      if (!params.has("tags")) return null;
-      const tags = [];
-      for (const value of params.getAll("tags")) {
-        for (const part of value.split(",")) {
-          const tag = part.trim();
-          if (tag) tags.push(tag);
+      let tags = null;
+      if (params.has("tags")) {
+        tags = [];
+        for (const value of params.getAll("tags")) {
+          for (const part of value.split(",")) {
+            const tag = part.trim();
+            if (tag) tags.push(tag);
+          }
         }
       }
-      return tags;
+      return {
+        tags: tags,
+        view: readInitialViewFromUrl(search),
+        showTagFilter: readShowTagFilterFromUrl(search)
+      };
     }
 
     function renderEvents(records, mappings) {
@@ -1798,7 +1868,7 @@
       // inchangé (tout coché par défaut).
       if (!tagFilterPresetApplied) {
         tagFilterPresetApplied = true;
-        const presetTags = readTagPresetFromUrl(window.location.search);
+        const presetTags = urlParams.tags;
         if (presetTags !== null && presetTags.length > 0) {
           selectedTags.clear();
           const available = new Set(availableTags);
