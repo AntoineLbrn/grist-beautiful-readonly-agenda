@@ -1383,8 +1383,9 @@
     // sont cochés et la sélection est resynchronisée à chaque renderEvents
     // (les nouveaux tags arrivant dans les données sont donc cochés d'office).
     // Paramètres URL du widget, lus UNE SEULE FOIS au chargement (variables
-    // capturées ici ; lecture unique de window.location.search pour les trois
-    // paramètres tags / view / showTagFilter, voir readUrlParams). `view`
+    // capturées ici ; lecture unique de window.location.search pour les six
+    // paramètres tags / view / showTagFilter / dateMin / dateMax / hideToolbar,
+    // voir readUrlParams). `view`
     // détermine initialView à la construction du calendrier (figé à cet
     // instant, la toolbar reste ensuite libre) ; `showTagFilter` force
     // l'affichage ou le masquage du bouton filtre indépendamment de l'option
@@ -1607,11 +1608,20 @@
         initialView: urlParams.view,
         height: "auto",
         firstDay: 1,
-        headerToolbar: {
-          left: "prev,next today tagFilter",
-          center: "title",
-          right: "dayGridMonth,dayGridWeek,listMonth"
-        },
+        // Barre du haut masquée par l'URL (?hideToolbar=1|true|on) :
+        // headerToolbar: false -> navigation mois, "aujourd'hui", bouton filtre,
+        // sélecteur de vues et titre disparaissent ; la vue reste figée sur
+        // initialView (aucune navigation possible — c'est le but, ex. affichage
+        // « mur » combiné à dateMin/dateMax). Le #list-heading du widget (titre
+        // propre en mode liste) n'est PAS concerné. Paramètre absent ->
+        // comportement actuel (barre affichée).
+        headerToolbar: urlParams.hideToolbar
+          ? false
+          : {
+              left: "prev,next today tagFilter",
+              center: "title",
+              right: "dayGridMonth,dayGridWeek,listMonth"
+            },
         customButtons: {
           // Le clic est géré par l'écouteur délégué sur document
           // (e.target.closest(".fc-tagFilter-button")) : les boutons de la
@@ -1824,8 +1834,80 @@
     // les trois paramètres : tags (pré-filtre, null si absent, [] si présent
     // mais vide — logique historiquement portée par readTagPresetFromUrl),
     // view (vue initiale FullCalendar) et showTagFilter (override URL).
+    // `dateMin` / `dateMax` : bornes de la fenêtre de dates (?dateMin=AAAA-MM-JJ,
+    // ?dateMax=AAAA-MM-JJ). Parse une date ISO simple (AAAA-MM-JJ) en une Date
+    // LOCALE à minuit : new Date("AAAA-MM-JJ") donnerait minuit UTC — on
+    // construit donc localement via new Date(y, m-1, d). Valeur absente, de
+    // format incorrect ou date inexistante (ex. 2026-02-31) -> null (aucune
+    // borne de ce côté, aucun filtre).
+    function parseIsoDay(value) {
+      if (typeof value !== "string") return null;
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) return null;
+      const year = Number(match[1]);
+      const month = Number(match[2]);
+      const day = Number(match[3]);
+      const date = new Date(year, month - 1, day);
+      if (isNaN(date.getTime())) return null;
+      // Contre les dates "cousines" (2026-02-31 déborde en mars) : aller-retour
+      // sur les composantes locales — si le jour ne correspond pas, c'est une
+      // date inexistante, donc invalide.
+      if (
+        date.getFullYear() !== year ||
+        date.getMonth() !== month - 1 ||
+        date.getDate() !== day
+      ) {
+        return null;
+      }
+      return date;
+    }
+
+    // Évalue si un événement, dont le début est donné par startDate (Date), tombe
+    // dans la fenêtre [dateMin, dateMax] — bornes INCLUSIVES comparées sur la
+    // partie DATE LOCALE du début (l'heure du début n'entre pas en jeu ; la borne
+    // max inclut donc toute la journée de dateMax). dateMin null -> pas de borne
+    // basse ; dateMax null -> pas de borne haute. Un début inexploitable laisse
+    // passer l'événement (défensif). dateMin > dateMax -> aucun événement ne
+    // passe (comparaison simple sur les dates locales).
+    function matchesDateWindow(startDate, dateMin, dateMax) {
+      if (!dateMin && !dateMax) return true;
+      const start = startDate instanceof Date ? startDate : new Date(startDate);
+      if (isNaN(start.getTime())) return true;
+      const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+      if (dateMin && startDay < dateMin) return false;
+      if (dateMax && startDay > dateMax) return false;
+      return true;
+    }
+
+    // `hideToolbar` : masque TOUTE la barre du haut du calendrier (headerToolbar
+    // FullCalendar : navigation mois, "aujourd'hui", bouton filtre, sélecteur de
+    // vues, titre) — ?hideToolbar=1|true|on -> cachée, 0|false|off -> visible.
+    // Absent ou valeur invalide -> visible (valeur par défaut).
+    function readHideToolbarFromUrl(search) {
+      if (!search) return false;
+      const value = new URLSearchParams(search).get("hideToolbar");
+      if (value === null) return false;
+      const normalized = String(value).trim().toLowerCase();
+      if (normalized === "1" || normalized === "true" || normalized === "on") return true;
+      if (normalized === "0" || normalized === "false" || normalized === "off") return false;
+      return false;
+    }
+
+    // Lecture unique de window.location.search au chargement du widget, pour les
+    // SIX paramètres : tags (pré-filtre, null si absent, [] si présent mais vide
+    // — logique historiquement portée par readTagPresetFromUrl), view (vue
+    // initiale FullCalendar), showTagFilter (override URL), dateMin / dateMax
+    // (bornes de fenêtre de dates — Date locale à minuit ou null, parsées via
+    // parseIsoDay) et hideToolbar (masquage de la barre du haut).
     function readUrlParams(search) {
-      if (!search) return { tags: null, view: "dayGridMonth", showTagFilter: null };
+      if (!search) return {
+        tags: null,
+        view: "dayGridMonth",
+        showTagFilter: null,
+        dateMin: null,
+        dateMax: null,
+        hideToolbar: false
+      };
       const params = new URLSearchParams(search);
       let tags = null;
       if (params.has("tags")) {
@@ -1840,7 +1922,10 @@
       return {
         tags: tags,
         view: readInitialViewFromUrl(search),
-        showTagFilter: readShowTagFilterFromUrl(search)
+        showTagFilter: readShowTagFilterFromUrl(search),
+        dateMin: parseIsoDay(params.get("dateMin")),
+        dateMax: parseIsoDay(params.get("dateMax")),
+        hideToolbar: readHideToolbarFromUrl(search)
       };
     }
 
@@ -1908,6 +1993,15 @@
       const events = mappedRecords
         .filter(record => record.start && isVisible(record.visibility) && (record.title || record.type))
         .filter(record => !filterActive || normalizeTags(record.tags).some(tag => selectedTags.has(tag)))
+        // Fenêtre de dates par URL (?dateMin / ?dateMax) : bornes inclusives sur
+        // la partie DATE du début de l'événement (dénormalisé via dateValue). Un
+        // événement qui commence avant dateMin mais s'étend dans la fenêtre est
+        // EXCLU (choix assumé, documenté dans le README) ; dateMin > dateMax ->
+        // aucun événement ne passe. S'applique en AND après les filtres ci-dessus
+        // (start / visibilité / titre-type, puis tags) ; le compteur #empty reste
+        // events.length (il reflète le résultat toutes causes confondues).
+        .filter(record =>
+          matchesDateWindow(new Date(dateValue(record.start)), urlParams.dateMin, urlParams.dateMax))
         .map(record => {
           const title = record.title || "Sans titre";
           const type = record.type || record.projet || "";
