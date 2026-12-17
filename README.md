@@ -15,6 +15,8 @@ features :
 - today button rendered as a home icon (aria-label and tooltip "Aller à aujourd'hui", keeps its "go to today" action)
 - week view ("Semaine") in addition to month calendar and list views - its day cells stretch to fill the available vertical space and event titles wrap over several lines (month view keeps its compact single-line chips)
 - list view heading showing the currently displayed period (e.g. "Événements · Décembre 2026") or the exact date range (e.g. "15 – 21 décembre 2026")
+- full-day events ("Journée" in the list view) keep the label on a single line inside the date tile: a specific rule (.agenda-list-date-time.is-all-day) slightly reduces the font-size (19px desktop / 17px mobile) when the event has no time, so "Journée" fits the tile width (82px desktop / 64px mobile) without touching the borders; timed events (e.g. "14:30") are unaffected
+- toolbar tag filter button (funnel icon, lucide style) placed right after the home button: it only appears when at least one tag is present in the displayable events; clicking it opens a drop-down popup listing all available tags (collected across all displayable events, sorted, unique) as checkboxes; checking/unchecking filters the agenda live with OR logic (an event stays visible if it carries at least one selected tag); an empty selection shows everything; "Tout effacer" resets the filter; the popup closes on outside click, Escape or view change
 
 ## Setup
 

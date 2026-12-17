@@ -162,6 +162,13 @@
       line-height: 1;
     }
 
+    /* Evénement "journée entière" : "Journée" tient sur une ligne dans la
+       case date (largeur utile 82px desktop : colonne 98px - padding 2x8px). */
+    .agenda-list-date-time.is-all-day {
+      font-size: 19px;
+      white-space: nowrap;
+    }
+
     .agenda-list-date.has-image {
       color: #fff;
       text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
@@ -290,6 +297,99 @@
       width: 16px;
       height: 16px;
       display: block;
+    }
+
+    .fc .fc-tagFilter-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 9px;
+    }
+
+    .fc .fc-tagFilter-button svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    /* Filtre par tags : wrapper relatif autour du bouton (DOM FullCalendar),
+       popup positionné juste sous le bouton, au-dessus des cellules. */
+    .tag-filter-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .tag-filter-popup {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 1200;
+      min-width: 210px;
+      max-width: 270px;
+      max-height: 320px;
+      overflow-y: auto;
+      box-sizing: border-box;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid #e8edf2;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .15);
+    }
+
+    .tag-filter-popup.open {
+      display: block;
+    }
+
+    .tag-filter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 8px;
+    }
+
+    .tag-filter-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      color: #253047;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tag-filter-option:hover {
+      background: #edf2f7;
+    }
+
+    .tag-filter-option input {
+      accent-color: #334e68;
+      margin: 0;
+      flex: none;
+    }
+
+    .tag-filter-clear {
+      width: 100%;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: #334e68;
+      color: #fff;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .tag-filter-clear:hover {
+      background: #243b53;
+    }
+
+    .tag-filter-empty {
+      margin: 0;
+      padding: 4px 8px;
+      color: #718096;
+      font-size: 13px;
     }
 
     .fc-event {
@@ -480,6 +580,8 @@
       }
       .agenda-list-date { min-height: 76px; padding: 8px 4px; }
       .agenda-list-date-time { font-size: 19px; }
+      /* "Journée" en mobile : largeur utile 64px (colonne 72px - padding 2x4px). */
+      .agenda-list-date-time.is-all-day { font-size: 17px; }
       .agenda-list-card-title { font-size: 17px; }
       .agenda-list-add-button {
         width: 38px;
@@ -932,6 +1034,7 @@
       dateLabel.textContent = listDateLabel(event);
       const timeLabel = document.createElement("span");
       timeLabel.className = "agenda-list-date-time";
+      if (event.allDay) timeLabel.classList.add("is-all-day");
       timeLabel.textContent = event.allDay
         ? "Journée"
         : new Intl.DateTimeFormat("fr-FR", {
@@ -1193,7 +1296,10 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") closeModal();
+      if (e.key === "Escape") {
+        closeModal();
+        closeTagFilterPopup();
+      }
     });
 
     function createHomeIcon() {
@@ -1226,6 +1332,141 @@
       button.setAttribute("title", "Aller à aujourd'hui");
       button.replaceChildren(createHomeIcon());
     }
+
+    // ---- Filtre par tags dans la toolbar ----
+
+    let lastRecords = null;
+    let lastMappings = null;
+    let availableTags = [];
+    const selectedTags = new Set();
+    let tagFilterWrapper = null;
+    let tagFilterPopup = null;
+    let tagFilterButton = null;
+
+    function createFilterIcon() {
+      const namespace = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(namespace, "svg");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "1.8");
+      icon.setAttribute("stroke-linecap", "round");
+      icon.setAttribute("stroke-linejoin", "round");
+      icon.setAttribute("aria-hidden", "true");
+
+      const funnel = document.createElementNS(namespace, "path");
+      funnel.setAttribute("d", "M22 3H2l8 9.46V19l4 2v-8.54L22 3Z");
+      icon.appendChild(funnel);
+      return icon;
+    }
+
+    function installTagFilterButton() {
+      const button = document.querySelector(".fc-tagFilter-button");
+      if (!button || button.dataset.agendaTagFilterInstalled === "1") return;
+      button.dataset.agendaTagFilterInstalled = "1";
+      button.setAttribute("aria-label", "Filtrer par tags");
+      button.setAttribute("title", "Filtrer par tags");
+      button.setAttribute("aria-expanded", "false");
+      button.replaceChildren(createFilterIcon());
+      tagFilterButton = button;
+
+      tagFilterWrapper = document.createElement("span");
+      tagFilterWrapper.className = "tag-filter-wrap";
+      button.parentNode.insertBefore(tagFilterWrapper, button);
+      tagFilterWrapper.appendChild(button);
+
+      tagFilterPopup = document.createElement("div");
+      tagFilterPopup.className = "tag-filter-popup";
+      tagFilterPopup.setAttribute("role", "dialog");
+      tagFilterPopup.setAttribute("aria-label", "Filtrer par tags");
+      tagFilterWrapper.appendChild(tagFilterPopup);
+
+      updateTagFilterButton();
+    }
+
+    function syncTagFilterPopup() {
+      if (!tagFilterPopup) return;
+      tagFilterPopup.textContent = "";
+      if (availableTags.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "tag-filter-empty";
+        empty.textContent = "Aucun tag disponible.";
+        tagFilterPopup.appendChild(empty);
+        return;
+      }
+
+      const list = document.createElement("div");
+      list.className = "tag-filter-list";
+      for (const tag of availableTags) {
+        const label = document.createElement("label");
+        label.className = "tag-filter-option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = tag;
+        checkbox.checked = selectedTags.has(tag);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) selectedTags.add(tag);
+          else selectedTags.delete(tag);
+          if (lastRecords !== null) renderEvents(lastRecords, lastMappings);
+        });
+        const span = document.createElement("span");
+        span.textContent = tag;
+        label.append(checkbox, span);
+        list.appendChild(label);
+      }
+      tagFilterPopup.appendChild(list);
+
+      const clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "tag-filter-clear";
+      clear.textContent = "Tout effacer";
+      clear.addEventListener("click", () => {
+        selectedTags.clear();
+        syncTagFilterPopup();
+        if (lastRecords !== null) renderEvents(lastRecords, lastMappings);
+      });
+      tagFilterPopup.appendChild(clear);
+    }
+
+    function updateTagFilterButton() {
+      if (!tagFilterWrapper) return;
+      const hasTags = availableTags.length > 0;
+      tagFilterWrapper.style.display = hasTags ? "" : "none";
+      if (!hasTags) closeTagFilterPopup();
+    }
+
+    function openTagFilterPopup() {
+      if (!tagFilterPopup || availableTags.length === 0) return;
+      syncTagFilterPopup();
+      tagFilterPopup.classList.add("open");
+      if (tagFilterButton) tagFilterButton.setAttribute("aria-expanded", "true");
+    }
+
+    function closeTagFilterPopup() {
+      if (!tagFilterPopup) return;
+      tagFilterPopup.classList.remove("open");
+      if (tagFilterButton) tagFilterButton.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleTagFilterPopup() {
+      if (tagFilterPopup && tagFilterPopup.classList.contains("open")) {
+        closeTagFilterPopup();
+      } else {
+        openTagFilterPopup();
+      }
+    }
+
+    // Clic en dehors du popup : fermeture.
+    document.addEventListener("click", (e) => {
+      if (
+        tagFilterPopup &&
+        tagFilterPopup.classList.contains("open") &&
+        tagFilterWrapper &&
+        !tagFilterWrapper.contains(e.target)
+      ) {
+        closeTagFilterPopup();
+      }
+    });
 
     function formatDateRange(start, end) {
       const dayStart = new Intl.DateTimeFormat("fr-FR", {day: "numeric"}).format(start);
@@ -1273,9 +1514,15 @@
         height: "auto",
         firstDay: 1,
         headerToolbar: {
-          left: "prev,next today",
+          left: "prev,next today tagFilter",
           center: "title",
           right: "dayGridMonth,dayGridWeek,listMonth"
+        },
+        customButtons: {
+          tagFilter: {
+            text: "",
+            click: () => toggleTagFilterPopup()
+          }
         },
         buttonText: {
           today: "",
@@ -1300,6 +1547,8 @@
             info.view.type.startsWith("list")
           );
           installTodayButtonIcon();
+          installTagFilterButton();
+          closeTagFilterPopup();
           updateListHeading(info.view);
           scheduleListDeduplication();
         },
@@ -1319,6 +1568,7 @@
     calendar.render();
 
     installTodayButtonIcon();
+    installTagFilterButton();
     updateListHeading(calendar.view);
 
     // Connexion à Grist : lecture seule
@@ -1405,10 +1655,40 @@
       ]
     });
 
-    grist.onRecords(function(records, mappings) {
+    function collectAvailableTags(mappedRecords) {
+      // Tags de tous les records affichables, avant tout filtrage par tags.
+      const tagSet = new Set();
+      for (const record of mappedRecords) {
+        if (!(record.start && isVisible(record.visibility) && (record.title || record.type))) continue;
+        for (const tag of normalizeTags(record.tags)) tagSet.add(tag);
+      }
+      return Array.from(tagSet).sort((a, b) => a.localeCompare(b, "fr"));
+    }
+
+    function renderEvents(records, mappings) {
       const mappedRecords = grist.mapColumnNames(records, {mappings});
+      availableTags = collectAvailableTags(mappedRecords);
+
+      // Un tag sélectionné qui n'existe plus dans les données est retiré.
+      if (selectedTags.size) {
+        const available = new Set(availableTags);
+        for (const tag of Array.from(selectedTags)) {
+          if (!available.has(tag)) selectedTags.delete(tag);
+        }
+      }
+
+      updateTagFilterButton();
+      if (tagFilterPopup && tagFilterPopup.classList.contains("open")) {
+        syncTagFilterPopup();
+      }
+
+      // Le filtre tags s'applique APRÈS les filtres existants (start,
+      // visibilité, titre/type) : un événement est affiché s'il porte au
+      // moins un des tags sélectionnés (logique OR).
+      const filterActive = selectedTags.size > 0;
       const events = mappedRecords
         .filter(record => record.start && isVisible(record.visibility) && (record.title || record.type))
+        .filter(record => !filterActive || normalizeTags(record.tags).some(tag => selectedTags.has(tag)))
         .map(record => {
           const title = record.title || "Sans titre";
           const type = record.type || record.projet || "";
@@ -1458,6 +1738,12 @@
 
       document.getElementById("empty").style.display =
         events.length ? "none" : "block";
+    }
+
+    grist.onRecords(function(records, mappings) {
+      lastRecords = records;
+      lastMappings = mappings;
+      renderEvents(records, mappings);
     }, {keepEncoded: true});
   </script>
 
