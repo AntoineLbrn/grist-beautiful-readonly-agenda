@@ -13,7 +13,7 @@ features :
 - ICS export for importing events into Outlook or Google Calendar
 - optional event image from an Attachments column
 - today button rendered as a home icon (aria-label and tooltip "Aller à aujourd'hui", keeps its "go to today" action)
-- week view ("Semaine") in addition to month calendar and list views
+- week view ("Semaine") in addition to month calendar and list views - its day cells stretch to fill the available vertical space and event titles wrap over several lines (month view keeps its compact single-line chips)
 - list view heading showing the currently displayed period (e.g. "Événements · Décembre 2026") or the exact date range (e.g. "15 – 21 décembre 2026")
 
 ## Setup

@@ -299,6 +299,32 @@
       border-radius: 4px;
     }
 
+    /* ---- Vue semaine : cellules etirées + titres multi-lignes ----
+       height: "auto" force FullCalendar (dayGrid) a desactiver expandRows
+       (expandRows: !isHeightAuto dans le bundle) : la rangee unique de la
+       semaine garde la hauteur de son contenu. On etire donc les cellules
+       par un min-height scope a la vue semaine uniquement (la vue mois n'est
+       pas affectee). Les evenements etant en flux normal (body "unbalanced"),
+       les titres peuvent alors s'afficher sur plusieurs lignes. */
+    .fc-dayGridWeek-view .fc-daygrid-day {
+      min-height: 170px;
+      vertical-align: top;
+    }
+    .fc-dayGridWeek-view .fc-daygrid-day-frame {
+      min-height: 170px;
+    }
+    .fc-dayGridWeek-view .fc-daygrid-event {
+      white-space: normal;
+    }
+    .fc-dayGridWeek-view .fc-daygrid-event .fc-event-title {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      white-space: normal;
+      overflow: hidden;
+      line-height: 1.3;
+    }
+
     /* Popup */
     #modal {
       display: none;
@@ -464,6 +490,11 @@
       }
       .agenda-list-add-button span {
         font-size: 22px;
+      }
+      /* Vue semaine : cellules un peu moins hautes sur mobile */
+      .fc-dayGridWeek-view .fc-daygrid-day,
+      .fc-dayGridWeek-view .fc-daygrid-day-frame {
+        min-height: 130px;
       }
     }
   </style>
