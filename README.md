@@ -35,6 +35,28 @@ On the right side configuration panel, choose and map these columns:
 
 In the list view, use **Ajouter au calendrier** on an event card, or **Exporter cet événement (.ics)** in its details, to download an `.ics` file for that event only. Import it into Outlook or Google Calendar. This is a file export, not an automatic ongoing synchronization.
 
+## Événements longs dans la vue Calendrier (bandes de fond)
+
+Les événements « journée entière » d'une durée **supérieure ou égale à 7 jours**
+(typiquement des expositions d'environ un mois) sont affichés dans la vue
+**Calendrier** (vue mois) comme de **simples bandes de couleur** derrière la grille,
+sans texte : ils ne consomment ainsi plus une rangée entière sur chacun de leurs jours.
+
+- **Vue Calendrier (mois)** : bande de fond colorée sur la plage des dates, avec une
+  pastille blanche au premier jour affichant le titre (tronqué si nécessaire). Le titre
+  complet apparaît au survol de la bande (info-bulle native).
+- **Clic** : cliquer sur la bande ou sur la pastille du premier jour ouvre la fenêtre de
+  détails habituelle (titre, dates, description, image, lien, export ICS…).
+- **Vue Liste** : l'événement reste une **carte normale et complète** (titre, dates,
+  description, image, bouton « Ajouter au calendrier ») — le rendu en bande de fond
+  n'existe pas en vue liste.
+- Événements courts et événements datés/heurés (`DateTime`) : comportement inchangé.
+
+Le seuil de 7 jours est paramétrable dans le code : constante
+`LONG_EVENT_THRESHOLD_DAYS` en tête du script d'`index.html` (augmenter pour réserver
+le rendu « bande » aux événements encore plus longs, diminuer pour l'appliquer plus tôt).
+
+
 ## External integration
 
 ### Access rules
