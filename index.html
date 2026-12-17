@@ -1384,6 +1384,11 @@
     // (les nouveaux tags arrivant dans les données sont donc cochés d'office).
     let tagFilterPristine = true;
     let showTagFilter = true; // Option du widget (défaut : filtre affiché).
+    // Pré-filtre par URL (`?tags=...`) : le paramètre n'est lu qu'une seule
+    // fois, au premier renderEvents (variable de garde, voir aussi
+    // readTagPresetFromUrl). Une fois consommé, il n'interfère plus avec les
+    // interactions utilisateur suivantes.
+    let tagFilterPresetApplied = false;
     let tagFilterPopup = null;
     let isTagFilterPopupOpen = false;
 
@@ -1751,6 +1756,24 @@
       return Array.from(tagSet).sort((a, b) => a.localeCompare(b, "fr"));
     }
 
+    // Lit le paramètre `tags` de l'URL du widget (?tags=Atelier,Conf%C3%A9rence)
+    // et retourne la liste des tags demandés (plusieurs occurrences fusionnées,
+    // valeurs décodées par URLSearchParams puis découpées aux virgules).
+    // Retourne null si le paramètre est absent ; [] si présent mais vide.
+    function readTagPresetFromUrl(search) {
+      if (!search) return null;
+      const params = new URLSearchParams(search);
+      if (!params.has("tags")) return null;
+      const tags = [];
+      for (const value of params.getAll("tags")) {
+        for (const part of value.split(",")) {
+          const tag = part.trim();
+          if (tag) tags.push(tag);
+        }
+      }
+      return tags;
+    }
+
     function renderEvents(records, mappings) {
       const mappedRecords = grist.mapColumnNames(records, {mappings});
       availableTags = collectAvailableTags(mappedRecords);
@@ -1760,6 +1783,29 @@
         const available = new Set(availableTags);
         for (const tag of Array.from(selectedTags)) {
           if (!available.has(tag)) selectedTags.delete(tag);
+        }
+      }
+
+      // Pré-filtre par URL (`?tags=...`) : appliqué UNE SEULE FOIS, au premier
+      // rendu, avant l'état « par défaut » (tout coché). Si le paramètre est
+      // présent et non vide, la sélection est l'intersection entre les tags
+      // demandés et les tags réellement disponibles (les tags inexistants sont
+      // ignorés silencieusement) et tagFilterPristine passe à false : le
+      // pré-filtre reste effectif (pas d'absorption automatique des nouveaux
+      // tags). Une intersection vide laisse la sélection vide : le filtre est
+      // alors actif et plus aucun événement n'est affiché (comportement assumé,
+      // documenté dans le README). Paramètre absent ou vide : comportement
+      // inchangé (tout coché par défaut).
+      if (!tagFilterPresetApplied) {
+        tagFilterPresetApplied = true;
+        const presetTags = readTagPresetFromUrl(window.location.search);
+        if (presetTags !== null && presetTags.length > 0) {
+          selectedTags.clear();
+          const available = new Set(availableTags);
+          for (const tag of presetTags) {
+            if (available.has(tag)) selectedTags.add(tag);
+          }
+          tagFilterPristine = false;
         }
       }
 
